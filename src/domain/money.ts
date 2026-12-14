@@ -1,0 +1,12 @@
+import type { Kurus } from "./types.ts";
+
+const bicim = new Intl.NumberFormat("tr-TR", { style: "currency", currency: "TRY" });
+
+export const tl = (kurus: Kurus): string => bicim.format(kurus / 100);
+
+/** Formdan gelen "1250" veya "12,50" değerini kuruşa çevirir. */
+export function toKurus(input: string): Kurus {
+  const text = input.trim().replace(",", ".");
+  if (!/^\d{1,7}(\.\d{1,2})?$/.test(text)) throw new Error("Geçerli bir tutar girin.");
+  return Math.round(Number(text) * 100);
+}
