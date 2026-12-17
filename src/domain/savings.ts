@@ -1,4 +1,4 @@
-import type { Kurus } from "./types.ts";
+type Kurus = number; // para her yerde kuruş olarak tam sayı
 
 /** Harcamayı bir üst basamağa yuvarlar; aradaki fark pota gider. */
 export function roundUp(spent: Kurus, step: Kurus): Kurus {

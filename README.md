@@ -1,42 +1,84 @@
 # PactPocket
 
-**Hedefin için biriktir, ajan hazırlasın, ödemeyi sen onayla.**
+**Sen harcarken biriksin, ajanın fiyatı kollasın, ödemeyi sen onayla.**
 
-PactPocket, Paycell içinde çalışacak şekilde tasarlanan bir özelliğin web demosudur.
+PactPocket, Paycell içinde çalışacak şekilde tasarlanan bir özelliğin web demosudur. Her hedefin ayrı bir potu ve o pota bağlı bir alışveriş ajanı vardır.
 
-> Bu bir prototiptir. Ödeme, firmalar ve fiyatlar temsilidir; gerçek para hareketi ve gerçek Paycell entegrasyonu yoktur.
+> Bu bir prototiptir. Harcamalar, ödeme, firmalar ve fiyatlar temsilidir; gerçek para hareketi ve gerçek Paycell entegrasyonu yoktur.
 
-![Ana sayfa](docs/ana-sayfa.png)
+![Potlar ve ajanlar](docs/ana-sayfa.png)
+
+## Bir dakikada demo
+
+**▶ Otomatik tur** düğmesi hikâyeyi altyazılarla baştan sona oynatır. Elle denemek için:
+
+0. **Kendi potunu aç:** "Yazın disk frenli bir bisiklet almak istiyorum, 9.000 TL" gibi bir cümle yaz. Katalogda uçuş, kulaklık, telefon, bisiklet ve üyelik var.
+1. **1 ay ilerlet:** harcamalar gelir, küsurat ve yüzdeler potlara dolar.
+2. Her potun ajanı seçenekleri tarar, neden elediğini gösterir, fiyat geçmişini çizer ve gerektiğinde daha pahalı ama daha iyi seçeneği nedeniyle önerir.
+3. Pot yetince ajan **onayını ister**.
+4. **Fiyatı artır** dedikten sonra onayla: para çekilmez, yeni fiyatla tekrar sorulur.
+5. Onayla, sonra **iade iste**: para aynı pota döner.
+6. **Sınırları dene:** başka potun parasıyla veya sınır üstü ödeme engellenir.
+
+![Cümleyle açılan pot](docs/yeni-pot.png)
+
+![Sınır aşımı engellenir](docs/engel.png)
 
 ## Nasıl çalışır?
 
 ```mermaid
 flowchart LR
-    A[Pot aç] --> B[Biriktir]
-    B --> C[Ajana görev ver]
-    C --> D[Ajan seçenek sunar]
-    D --> E{Onayla ve öde}
+    A[Harcama] -->|küsurat ve yüzde| B[Hedef potu]
+    B --> C[Potun ajanı tarar ve izler]
+    C --> D{Pot yetiyor mu?}
+    D -->|Hayır| C
+    D -->|Evet| E[Kullanıcı onayı]
     E --> F{Kural motoru}
     F -->|İzin| G[Sahte Paycell ödemesi]
-    F -->|Yeniden sor| D
+    F -->|Yeniden sor| E
     F -->|Red| H[Para çekilmez]
-    G --> I{Teslim edildi mi?}
-    I -->|Evet| J[Tamamlandı]
-    I -->|Sorun var| K[İade pota döner]
+    G --> I{Sorun var mı?}
+    I -->|Evet| B
+    I -->|Hayır| J[Tamamlandı]
 ```
 
-## Ekranlar
+## Ajanın yetkisi
 
-### Potlar
-![Potlar](docs/potlar.png)
+| Ajan ne yapabilir? | Ne yapamaz? |
+|---|---|
+| Kendi potunun kategorisinde arar | Başka potun parasını kullanamaz |
+| Ölçüte uymayanı eler ve nedenini yazar | Yetki sınırını değiştiremez |
+| Fiyatı her ay yeniden kontrol eder | Onaysız ödeme yapamaz |
+| Gerekçesiyle bir seçenek önerir | Katalogda olmayan seçenek uyduramaz |
 
-### Ajanın seçenekleri, ödeme ve pot hareketleri
-![Pot sayfası](docs/pot-odeme.png)
+## Yapay zekâ nerede, kural nerede?
 
-### Fiyat değişirse para çekilmez
-![Fiyat artınca yeniden onay](docs/fiyat-artti.png)
+Gemini iki iş yapar: kullanıcının cümlesini arama ölçütlerine çevirir ve ölçütleri geçen adaylardan birini fiyat, puan ve özellikleri tartarak seçer. Cevabı kodda denetlenir. **Para kararını model değil, düz kod verir**; modelin ödeme aracı yoktur.
 
-### Her karar nedeniyle birlikte kaydedilir
+```mermaid
+sequenceDiagram
+    participant K as Kullanıcı
+    participant G as Gemini
+    participant M as Kural motoru
+    participant P as Sahte Paycell
+    K->>G: "Haziranda sabah uçuşu, iade edilebilsin"
+    G-->>M: Arama ölçütleri
+    M->>G: Ölçütleri geçen adaylar
+    G-->>K: Öneri ve gerekçesi
+    K->>M: Gördüğüm fiyatı onaylıyorum
+    alt Hepsi uygun
+        M->>P: Ödeme
+    else Fiyat arttı
+        M-->>K: Yeni fiyatla yeniden onay
+    else Kurala uymuyor
+        M-->>K: Red ve nedeni
+    end
+```
+
+Modele yalnızca pottaki istek cümlesi ve temsili katalog gider; bakiye, ad veya ödeme bilgisi gitmez. Anahtar yoksa demo kural tabanlı gerekçeyle çalışır ve bunu ekranda belirtir.
+
+## Her karar kayıt altında
+
 ![Hareketler](docs/hareketler.png)
 
 ## Mimari
@@ -44,45 +86,11 @@ flowchart LR
 ```mermaid
 flowchart TB
     U[Tarayıcı] --> N[Next.js sayfaları ve sunucu eylemleri]
-    N --> S[Pot ve birikim servisi]
-    S --> A[Ajan arayüzü]
-    S --> R[Kural motoru]
-    S --> P[Ödeme sağlayıcı arayüzü]
-    A --> C[(Temsili katalog)]
-    P --> F[Sahte Paycell]
-    S --> D[(SQLite)]
+    N --> E[Motor: potlar, aylar, ajan elemesi, ödeme kuralları]
+    N --> G[Gemini istemcisi]
+    E --> C[(Temsili katalog)]
+    N --> D[(Ziyaretçi başına JSON durumu)]
 ```
-
-## Para kararı kimde?
-
-Ajanın ödeme aracı yoktur. Önerdiği her seçenek sunucuda yeniden kontrol edilir ve ödeme kararını model değil, düz kod verir.
-
-```mermaid
-sequenceDiagram
-    participant K as Kullanıcı
-    participant A as Ajan
-    participant M as Kural motoru
-    participant P as Sahte Paycell
-    K->>A: Yer, tarih, bütçe
-    A-->>K: En fazla 3 seçenek ve gerekçesi
-    K->>M: Gördüğüm fiyatı onaylıyorum
-    M->>M: Görev, bütçe, süre, fiyat, bakiye
-    alt Hepsi uygun
-        M->>P: Ödeme (tekrar anahtarıyla)
-        P-->>K: Ödendi
-    else Fiyat arttı
-        M-->>K: Yeni fiyatla yeniden onay iste
-    else Kurala uymuyor
-        M-->>K: Reddet ve nedenini söyle
-    end
-```
-
-| Durum | Sonuç |
-|---|---|
-| Görev dışı yer veya tarih, bütçe üstü, pot yetersiz | Red |
-| Onay yok, onayın süresi dolmuş, fiyat artmış | Yeniden sor |
-| Aynı ödeme ikinci kez gönderilmiş | Para çekilmez |
-| Hepsi uygun | İzin |
 
 ## Çalıştırma
 
@@ -91,18 +99,19 @@ Node.js 24 veya üstü gerekir.
 ```bash
 npm install
 npm run dev      # http://localhost:3000
-npm test         # kural motoru ve akış testleri
+npm test
 ```
 
-Veriler `data/demo.db` dosyasında tutulur. Potlar sayfasındaki "Demoyu sıfırla" düğmesi başlangıç durumuna döner.
+Yapay zekâ için (isteğe bağlı): `env.example` dosyasını `.env.local` adıyla kopyalayın, [Google AI Studio](https://aistudio.google.com/apikey) anahtarınızı yazın ve sunucuyu yeniden başlatın. Ücretsiz katmanda gönderilen veriler Google tarafından ürün geliştirmede kullanılabildiği için gerçek kişisel veri yazmayın. Varsayılan model `gemini-3.5-flash-lite`; meşgul veya kotası dolmuşsa sıradaki hafif model denenir. `GEMINI_MODEL` ile başka model öne alınabilir.
 
 ## Şu anki durum
 
 | Parça | Durum |
 |---|---|
-| Pot, küsurat ve yüzde birikimi | Çalışıyor (harcamalar elle girilen örneklerdir) |
-| Kural motoru, onay, iade, işlem kaydı | Çalışıyor, testli |
-| Alışveriş ajanı | **Kural tabanlı demo ajanı.** Yapay zekâ modeli henüz bağlanmadı |
-| Ödeme | Sahte sağlayıcı |
-| Katalog | Yalnızca temsili uçuşlar |
-| Kullanıcı girişi | Yok; tek demo kullanıcısı |
+| Potlar, cümleyle pot açma, birikim, hedef tahmini | Çalışıyor (harcamalar temsili) |
+| Fiyat geçmişi grafiği, otomatik tur | Çalışıyor (fiyatlar temsili) |
+| Ajan elemesi, fiyat takibi, onay, iade, sınırlar | Çalışıyor, testli |
+| Gemini bağlantısı | Çalışıyor; gerçek anahtarla denendi |
+| Ödeme ve katalog | Sahte sağlayıcı, temsili ürünler |
+| Kullanıcı girişi | Yok; her ziyaretçiye çerezle ayrı demo durumu |
+| İnternette yayın | Henüz yok |

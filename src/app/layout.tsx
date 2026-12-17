@@ -4,7 +4,7 @@ import "./globals.css";
 
 export const metadata = {
   title: "PactPocket",
-  description: "Hedefin için biriktir, ajan hazırlasın, sen onayla.",
+  description: "Sen harcarken biriksin, ajanın fiyatı kollasın, ödemeyi sen onayla.",
 };
 
 export default function Layout({ children }: { children: ReactNode }) {
@@ -12,14 +12,11 @@ export default function Layout({ children }: { children: ReactNode }) {
     <html lang="tr">
       <body>
         <header>
-          <Link href="/" className="marka">PactPocket</Link>
-          <nav>
-            <Link href="/potlar">Potlarım</Link>
-            <Link href="/hareketler">Hareketler</Link>
-          </nav>
+          <Link href="/" className="marka"><span>P</span> PactPocket</Link>
+          <nav><Link href="/">Potlar</Link><Link href="/hareketler">Hareketler</Link></nav>
         </header>
         <main>{children}</main>
-        <footer>Prototip: ödeme, firmalar ve fiyatlar temsilidir. Gerçek para hareketi yoktur.</footer>
+        <footer>Prototip: harcamalar, ödeme, firmalar ve fiyatlar temsilidir. Gerçek para hareketi yoktur.</footer>
       </body>
     </html>
   );

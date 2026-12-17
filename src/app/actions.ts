@@ -1,93 +1,122 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
-import { redirect } from "next/navigation";
+import {
+  advance, amountOf, categoryOf, createPot, currentPrice, initialState, log, pay, potById, raisePrice, removePot, scan, settle,
+  tourStep, TOUR, type Criteria, type State,
+} from "../domain/engine.ts";
 import { toKurus } from "../domain/money.ts";
-import type { Verdict } from "../domain/types.ts";
-import { service } from "../server/instance.ts";
+import { hasKey, parseWish } from "../server/gemini.ts";
+import { enrich, load, save } from "../server/store.ts";
+import { visitorId } from "../server/visitor.ts";
 
 const text = (form: FormData, key: string) => String(form.get(key) ?? "");
 
-/** İşlemi yapar, sonucu sayfaya mesaj olarak taşır. */
-function sonuc(path: string, is: () => Verdict | string | void): never {
-  let tur = "tamam";
-  let mesaj = "";
+async function apply(change: (state: State) => unknown, askModel = false) {
+  const id = await visitorId();
+  const state = load(id);
+  state.flash = undefined;
   try {
-    const r = is();
-    if (typeof r === "string") mesaj = r;
-    else if (r) {
-      tur = r.decision === "IZIN" ? "tamam" : r.decision === "RED" ? "red" : "sor";
-      mesaj = r.decision === "IZIN" ? `Ödeme yapıldı. ${r.reason}` : r.reason;
-    }
+    await change(state);
+    if (askModel) await enrich(state);
   } catch (error) {
-    tur = "red";
-    mesaj = error instanceof Error ? error.message : "Bir şeyler ters gitti.";
+    state.flash = { tone: "red", text: error instanceof Error ? error.message : "Bir şeyler ters gitti." };
   }
+  save(id, state);
   revalidatePath("/", "layout");
-  redirect(mesaj ? `${path}?${new URLSearchParams({ tur, mesaj })}` : path);
 }
 
-const potYolu = (form: FormData) => `/potlar/${encodeURIComponent(text(form, "potId"))}`;
+export async function ilerlet() {
+  await apply(advance, true);
+}
+
+export async function sifirla() {
+  save(await visitorId(), initialState());
+  revalidatePath("/", "layout");
+}
 
 export async function potAc(form: FormData) {
-  let id = "";
-  try {
-    id = service().createPot(
-      text(form, "name"),
-      toKurus(text(form, "target")),
-      Number(text(form, "roundStep")) * 100,
-      Number(text(form, "percent")),
-    );
-  } catch (error) {
-    const mesaj = error instanceof Error ? error.message : "Pot açılamadı.";
-    redirect(`/potlar?${new URLSearchParams({ tur: "red", mesaj })}`);
-  }
-  revalidatePath("/", "layout");
-  redirect(`/potlar/${id}`);
+  await apply(async (s) => {
+    const wish = text(form, "wish").trim().slice(0, 300);
+    const category = categoryOf(wish);
+    let criteria: Criteria = {};
+    let warning = "";
+    if (category && hasKey()) {
+      try {
+        criteria = await parseWish({ category }, wish);
+      } catch (error) {
+        warning = `Gemini'ye ulaşılamadı; pot yalnızca kategori ve bütçeyle açıldı. ${(error as Error).message}`;
+      }
+    }
+    const pot = createPot(s, wish, criteria);
+    if (!amountOf(wish)) log(s, pot.name, "Kural motoru", "Cümlede tutar yoktu; hedef katalogdaki orta fiyata ayarlandı.");
+    if (warning) s.flash = { tone: "sor", text: warning };
+  }, true);
 }
 
-export async function paraEkle(form: FormData) {
-  sonuc(potYolu(form), () => service().deposit(text(form, "potId"), toKurus(text(form, "amount"))));
+export async function potKapat(form: FormData) {
+  await apply((s) => removePot(s, text(form, "potId")));
 }
 
-export async function harcamaYap(form: FormData) {
-  sonuc(potYolu(form), () => service().spend(text(form, "potId"), toKurus(text(form, "amount"))));
-}
-
-export async function gorevVer(form: FormData) {
-  sonuc(potYolu(form), () =>
-    service().assignTask(text(form, "potId"), {
-      destination: text(form, "destination"),
-      dateFrom: text(form, "dateFrom"),
-      dateTo: text(form, "dateTo"),
-      maxPrice: toKurus(text(form, "maxPrice")),
-    }),
-  );
-}
-
-export async function onaylaOde(form: FormData) {
-  sonuc(potYolu(form), () =>
-    service().approveAndPay(text(form, "proposalId"), Number(text(form, "seenPrice"))));
-}
-
-export async function teslimOnayla(form: FormData) {
-  sonuc(potYolu(form), () => service().closePayment(text(form, "paymentId"), "TESLIM"));
-}
-
-export async function iadeIste(form: FormData) {
-  sonuc(potYolu(form), () => service().closePayment(text(form, "paymentId"), "IADE"));
+export async function onayla(form: FormData) {
+  await apply((s) => pay(s, text(form, "potId"), text(form, "offerId"), Number(text(form, "seen"))));
 }
 
 export async function fiyatArtir(form: FormData) {
-  sonuc(potYolu(form), () => {
-    service().raisePrice(text(form, "offerId"), 30000);
-    return "Demo: sağlayıcı fiyatı 300 TL artırdı. Şimdi eski fiyatla onaylamayı dene.";
+  await apply((s) => raisePrice(s, text(form, "potId")));
+}
+
+export async function teslim(form: FormData) {
+  await apply((s) => settle(s, text(form, "potId"), "TESLIM"));
+}
+
+export async function iade(form: FormData) {
+  await apply((s) => settle(s, text(form, "potId"), "IADE"));
+}
+
+export async function gorevDegistir(form: FormData) {
+  await apply(async (s) => {
+    const pot = potById(s, text(form, "potId"));
+    const wish = text(form, "wish").trim().slice(0, 300);
+    const limit = toKurus(text(form, "limit"));
+    if (wish && wish !== pot.wish) {
+      if (!hasKey()) throw new Error("Cümleyle görev değiştirmek için Gemini anahtarı gerekiyor. Bütçe sınırı değişmedi.");
+      pot.criteria = await parseWish(pot, wish);
+      pot.wish = wish;
+      if (pot.category === "ucus" && pot.criteria.destination) pot.name = `${pot.criteria.destination} tatili`;
+    }
+    pot.limit = limit; // hata olursa sınır değişmeden kalır
+    pot.note = undefined;
+    log(s, pot.name, "Kullanıcı", `Yetki güncellendi: ${wish}`);
+    scan(s, pot);
+    s.flash = { tone: "tamam", text: `${pot.name} ajanı yeni görevle yeniden taradı.` };
+  }, true);
+}
+
+/** Otomatik turun tek adımı. */
+export async function turAdimi(step: number) {
+  if (!Number.isInteger(step) || step < 0 || step >= TOUR) return;
+  const id = await visitorId();
+  const state = tourStep(load(id), step);
+  if (step === 2) {
+    await enrich(state);
+    // Turda fiyat 250 TL artacak; model potun karşılayamayacağı birini seçtiyse kural tabanlı seçime dön.
+    const tatil = potById(state, "tatil");
+    if ((tatil.seen ?? 0) + 25_000 > tatil.balance) scan(state, tatil);
+  }
+  save(id, state);
+  revalidatePath("/", "layout");
+}
+
+/** Sınır denemeleri: ikisi de kural motorunda durur. */
+export async function baskaPot(form: FormData) {
+  await apply((s) => {
+    const pot = potById(s, "tatil");
+    const offerId = pot.pick ?? "u1";
+    pay(s, pot.id, offerId, currentPrice(s, offerId), text(form, "from"));
   });
 }
 
-export async function demoSifirla() {
-  let id = "";
-  id = service().reset();
-  revalidatePath("/", "layout");
-  redirect(`/potlar/${id}`);
+export async function sinirAsimi() {
+  await apply((s) => pay(s, "tatil", "u5", currentPrice(s, "u5")));
 }

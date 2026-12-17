@@ -1,4 +1,4 @@
-import type { Kurus } from "./types.ts";
+type Kurus = number; // para her yerde kuruş olarak tam sayı
 
 const bicim = new Intl.NumberFormat("tr-TR", { style: "currency", currency: "TRY" });
 
