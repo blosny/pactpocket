@@ -375,6 +375,22 @@ export function addSamples(state: State) {
   state.flash = { tone: "tamam", text: "Üç örnek pot yüklendi. Ajanlar seçenekleri taradı." };
 }
 
+/** Tek bir örnek pot ekler ("tatil", "kulaklik" veya "tasarim"). */
+export function addSample(state: State, id: string) {
+  const pot = initialState().pots.find((p) => p.id === id);
+  if (!pot) throw new Error("Böyle bir örnek pot yok.");
+  if (state.pots.some((p) => p.id === id)) throw new Error("Bu örnek pot zaten yüklü.");
+  state.pots.push(pot);
+  scan(state, pot);
+  state.flash = { tone: "tamam", text: `${pot.name} potu yüklendi. Ajanı seçenekleri taradı.` };
+}
+
+export const SAMPLES = [
+  { id: "tatil", name: "Kapadokya tatili" },
+  { id: "kulaklik", name: "Kulaklık" },
+  { id: "tasarim", name: "Tasarım programı" },
+] as const;
+
 export function initialState(): State {
   const pot = (p: Omit<Pot, "scanned" | "dropped">): Pot => ({ ...p, scanned: 0, dropped: {} });
   const state: State = {

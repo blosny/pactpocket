@@ -12,7 +12,20 @@ const MODELS = ["gemini-3.5-flash-lite", "gemini-3.1-flash-lite", "gemini-flash-
 const models = () => [...new Set([process.env.GEMINI_MODEL, ...MODELS].filter(Boolean) as string[])];
 export const modelName = () => models()[0];
 
+// Yayındayken ücretsiz kotayı korumak için süreç başına günlük çağrı sınırı.
+let sayac = { gun: "", adet: 0 };
+let kotaZamani = 0;
+const isaretle = () => { kotaZamani = Date.now(); };
+/** Son 15 dakikada model limiti doldu mu? Arayüz site sahibine haber verilmesini ister. */
+export const kotaDoldu = () => Date.now() - kotaZamani < 15 * 60_000;
+function sinir() {
+  const gun = new Date().toISOString().slice(0, 10);
+  if (sayac.gun !== gun) sayac = { gun, adet: 0 };
+  if (++sayac.adet > Number(process.env.GEMINI_GUNLUK_SINIR ?? 400)) { isaretle(); throw new Error("Günlük model sınırına ulaşıldı; kural tabanlı çalışıyor."); }
+}
+
 async function ask<T>(input: string, schema: object, fetcher: typeof fetch): Promise<T> {
+  sinir();
   let res: Response | undefined;
   let failure = "";
   for (const model of models()) {
@@ -40,6 +53,7 @@ async function ask<T>(input: string, schema: object, fetcher: typeof fetch): Pro
       failure = "Gemini'ye ulaşılamadı.";
     }
   }
+  if (res?.status === 429) isaretle();
   if (!res?.ok) throw new Error(failure);
   const data = (await res.json()) as { steps?: { type: string; content?: { type: string; text?: string }[] }[] };
   const text = (data.steps ?? [])

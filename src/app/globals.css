@@ -190,3 +190,26 @@ select { font: inherit; width: 100%; padding: 8px 10px; border: 1px solid var(--
   .yollar { grid-template-columns: 1fr; }
   .telefon { max-width: none; }
 }
+
+/* canlı ajan göstergesi */
+.izle { display: flex; align-items: center; gap: 8px; margin-top: 10px; padding: 6px 10px; background: var(--teal-acik); border-radius: 6px; font-size: 12px; color: #0a4f49; }
+.izle b { font-weight: 700; }
+.radar { flex: none; fill: none; stroke: var(--teal); stroke-width: 1.5; }
+.radar .tara { transform-origin: 12px 12px; animation: don 2.4s linear infinite; stroke-width: 2; }
+@keyframes don { to { transform: rotate(360deg); } }
+.canli { display: inline-flex; align-items: center; gap: 6px; margin-left: 8px; font-size: 11px; font-weight: 700; color: var(--teal); background: var(--teal-acik); padding: 2px 10px; border-radius: 99px; vertical-align: middle; }
+.canli i { width: 8px; height: 8px; border-radius: 50%; background: var(--teal); animation: nabiz 1.6s ease-in-out infinite; }
+@keyframes nabiz { 0%,100% { opacity: 1; transform: scale(1); } 50% { opacity: .35; transform: scale(1.5); } }
+@media (prefers-reduced-motion: reduce) { .radar .tara, .canli i { animation: none; } }
+
+/* ilk ekranda ürün görünsün */
+.baslik { padding: 20px 28px 18px; }
+.baslik h1 { font-size: 24px; }
+.baslik p { margin-top: 4px; font-size: 15px; }
+.etiket-ac { margin-bottom: 8px; }
+.asamalar.kompakt { margin: 14px 0 12px; gap: 10px; }
+.asamalar.kompakt span { display: none; }
+.asamalar.kompakt li { padding-top: 6px; }
+.asamalar.kompakt b { font-size: 14px; }
+
+.uyari { margin: 0 0 14px; padding: 12px 16px; background: var(--sari-acik); color: var(--sari); border: 1px solid #e8cf94; border-radius: 8px; font-size: 14px; }

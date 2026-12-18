@@ -3,7 +3,7 @@ import { blankState, log, type State } from "../domain/engine.ts";
 import { advise, hasKey } from "./gemini.ts";
 
 // Her ziyaretçinin kendi demo durumu vardır; küçük bir JSON dosyasında tutulur.
-const DIR = "data/ziyaretci";
+const DIR = process.env.VERCEL ? "/tmp/ziyaretci" : "data/ziyaretci"; // Vercel'de yalnızca /tmp yazılabilir
 export const validId = (id: string | undefined): id is string => /^[0-9a-f-]{36}$/.test(id ?? "");
 
 export function load(id: string | undefined): State {

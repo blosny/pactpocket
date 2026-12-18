@@ -1,6 +1,6 @@
-import { candidates, expired, forecast, history, monthName, offerById, reason, type Pot, type State } from "../domain/engine.ts";
+import { SAMPLES, candidates, expired, forecast, history, monthName, offerById, reason, type Pot, type State } from "../domain/engine.ts";
 import { tl } from "../domain/money.ts";
-import { hasKey, modelName } from "../server/gemini.ts";
+import { hasKey, kotaDoldu, modelName } from "../server/gemini.ts";
 import { currentState } from "../server/visitor.ts";
 import {
   baskaPot, fiyatArtir, gorevDegistir, iade, ilerlet, onayla, ornekYukle, potAc, potKapat, sinirAsimi, teslim, yetkiUzat,
@@ -71,8 +71,8 @@ function Giris() {
         </div>
         <div className="yol">
           <h3>Kendin dene</h3>
-          <p>Üç örnek pot (tatil, kulaklık, tasarım programı) yüklenir; ayları kendin ilerletir, kendin onaylarsın.</p>
-          <form action={ornekYukle}><Gonder bekleme="Yükleniyor…">Örnek potları yükle</Gonder></form>
+          <p>Tek bir örnek pot (Kapadokya tatili) yüklenir; ayları kendin ilerletir, kendin onaylarsın. Dilersen sonra yenilerini eklersin.</p>
+          <form action={ornekYukle}><input type="hidden" name="id" value="tatil" /><Gonder bekleme="Yükleniyor…">Örnek pot yükle</Gonder></form>
         </div>
       </div>
       <PotFormu />
@@ -163,6 +163,12 @@ function PotKarti({ state, pot }: { state: State; pot: Pot }) {
         <h3>{pot.name}</h3>
         <span className={`durum ${hazir ? "vurgu" : pot.payment?.status === "TESLIM" ? "yesil" : ""}`}>{durum}</span>
       </header>
+      {!pot.payment && !bitti && (
+        <p className="izle">
+          <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden className="radar"><circle cx="12" cy="12" r="10" /><circle cx="12" cy="12" r="5" /><path className="tara" d="M12 12 L12 2" /></svg>
+          <span><b>Ajan izliyor</b> · her ay {pot.scanned} seçeneği yeniden tarar · son tarama {monthName(state.month)}</span>
+        </p>
+      )}
       <p className="tutar">{tl(pot.balance)} <span>/ {tl(pot.target)}</span></p>
       <div className="cubuk" role="progressbar" aria-label="Hedefe yakınlık" aria-valuenow={oran} aria-valuemin={0} aria-valuemax={100}><i style={{ width: `${oran}%` }} /></div>
       <p className="soluk kucuk">%{oran} · {forecast(state, pot)}</p>
@@ -259,7 +265,7 @@ function Akis({ state }: { state: State }) {
   return (
     <section className="akis" id="akis" aria-label="Ajanlar ne yapıyor?">
       <header>
-        <h2>Ajanlar ne yapıyor?</h2>
+        <h2>Ajanlar ne yapıyor? <span className="canli"><i />Canlı</span></h2>
         <p>Her pota bağlı ajan aynı üç işi yapar. Son söz her zaman sende.</p>
         <ol className="uc">
           <li><b>1</b><span>Tarar<small>Katalogdaki seçeneklere bakar</small></span></li>
@@ -299,21 +305,22 @@ export default async function Ana() {
         <span className="etiket-ac">Paycell için özellik fikri · çalışan prototip</span>
         <h1>Sen harcarken biriksin, ajanın fiyatı kollasın, ödemeyi sen onayla.</h1>
         <p>Hedef bazlı potlar, her pota bağlı bir alışveriş ajanı ve her ödemede senin onayın.</p>
-        <ol className="akis-seridi" aria-label="Nasıl çalışır">
-          <li><b>Pot</b>Hedefin için ayrı para</li>
-          <li><b>Ajan</b>Tarar, eler, önerir</li>
-          <li><b>Sen</b>Onaylarsın</li>
-          <li><b>Ödeme</b>Yalnızca o potan</li>
-        </ol>
       </section>
 
-      <ol className="asamalar" id="adimlar" aria-label="Demo adımları">
+      <ol className={`asamalar ${state.pots.length ? "kompakt" : ""}`} id="adimlar" aria-label="Demo adımları">
         {ASAMALAR.map(([ad, aciklama], i) => (
           <li key={ad} className={i + 1 < a ? "tamam" : i + 1 === a ? "simdi" : ""} aria-current={i + 1 === a ? "step" : undefined}>
             <b>{ad}</b><span>{aciklama}</span>
           </li>
         ))}
       </ol>
+
+      {hasKey() && kotaDoldu() && (
+        <p role="alert" className="uyari">
+          <b>Yapay zekâ kullanım limiti doldu.</b> Lütfen site sahibine haber verin. Demo çalışmaya devam ediyor; gerekçeler
+          şimdilik kural tabanlı üretiliyor, bir süre sonra model kendiliğinden geri gelir.
+        </p>
+      )}
 
       {state.pots.length === 0 ? <Giris /> : <Siradaki state={state} />}
 
@@ -325,6 +332,14 @@ export default async function Ana() {
             {[...state.pots].sort((x, y) => Number(!!y.custom) - Number(!!x.custom)).map((pot) => <PotKarti key={pot.id} state={state} pot={pot} />)}
 
             <section className="panel">
+              {SAMPLES.some((x) => !state.pots.some((p) => p.id === x.id)) && (
+                <div className="dugmeler" style={{ marginBottom: 14 }}>
+                  <span className="soluk kucuk">Bir örnek daha ekle:</span>
+                  {SAMPLES.filter((x) => !state.pots.some((p) => p.id === x.id)).map((x) => (
+                    <form key={x.id} action={ornekYukle}><input type="hidden" name="id" value={x.id} /><Gonder bekleme="Ekleniyor…">{x.name}</Gonder></form>
+                  ))}
+                </div>
+              )}
               <PotFormu />
             </section>
 
@@ -342,6 +357,7 @@ export default async function Ana() {
               </section>
             )}
 
+            {state.pots.some((p) => p.id === "tatil" && !p.payment) && (
             <section className="panel sinir" id="sinir">
               <div>
                 <h2 className="kart-baslik">Sınırları dene</h2>
@@ -352,6 +368,7 @@ export default async function Ana() {
                 <form action={sinirAsimi}><Gonder>Sınır üstü bilet al</Gonder></form>
               </div>
             </section>
+            )}
           </div>
           <aside className="yan"><Akis state={state} /></aside>
         </div>

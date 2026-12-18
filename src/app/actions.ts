@@ -1,8 +1,9 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
+import { redirect } from "next/navigation";
 import {
-  addSamples, advance, amountOf, blankState, categoryOf, createPot, currentPrice, initialState, log, pay, potById, raisePrice, removePot, scan, settle,
+  addSample, addSamples, advance, amountOf, blankState, categoryOf, createPot, currentPrice, initialState, log, pay, potById, raisePrice, removePot, scan, settle,
   tourStep, TOUR, type Criteria, type State,
 } from "../domain/engine.ts";
 import { monthName } from "../domain/engine.ts";
@@ -32,12 +33,16 @@ export async function ilerlet() {
 }
 
 export async function sifirla() {
-  save(await visitorId(), blankState());
+  const bos = blankState();
+  bos.flash = { tone: "tamam", text: "Demo baştan başladı." };
+  save(await visitorId(), bos);
   revalidatePath("/", "layout");
+  redirect("/");
 }
 
-export async function ornekYukle() {
-  await apply(addSamples, true);
+export async function ornekYukle(form: FormData) {
+  const id = text(form, "id") || "tatil";
+  await apply((s) => addSample(s, id), true);
 }
 
 export async function potAc(form: FormData) {

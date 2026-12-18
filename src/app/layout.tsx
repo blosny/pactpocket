@@ -2,6 +2,7 @@ import type { ReactNode } from "react";
 import Link from "next/link";
 import "./globals.css";
 import { sifirla } from "./actions.ts";
+import { Gonder } from "./parts.tsx";
 
 export const metadata = {
   title: "PactPocket",
@@ -17,7 +18,7 @@ export default function Layout({ children }: { children: ReactNode }) {
           <nav>
             <Link href="/">Demo</Link>
             <Link href="/hareketler">Hareketler</Link>
-            <form action={sifirla}><button className="metin">Baştan başla</button></form>
+            <form action={sifirla}><Gonder className="metin" bekleme="Sıfırlanıyor…">Baştan başla</Gonder></form>
           </nav>
         </header>
         <main>{children}</main>
