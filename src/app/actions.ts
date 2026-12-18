@@ -2,10 +2,11 @@
 
 import { revalidatePath } from "next/cache";
 import {
-  advance, amountOf, categoryOf, createPot, currentPrice, initialState, log, pay, potById, raisePrice, removePot, scan, settle,
+  addSamples, advance, amountOf, blankState, categoryOf, createPot, currentPrice, initialState, log, pay, potById, raisePrice, removePot, scan, settle,
   tourStep, TOUR, type Criteria, type State,
 } from "../domain/engine.ts";
-import { toKurus } from "../domain/money.ts";
+import { monthName } from "../domain/engine.ts";
+import { tl, toKurus } from "../domain/money.ts";
 import { hasKey, parseWish } from "../server/gemini.ts";
 import { enrich, load, save } from "../server/store.ts";
 import { visitorId } from "../server/visitor.ts";
@@ -31,8 +32,12 @@ export async function ilerlet() {
 }
 
 export async function sifirla() {
-  save(await visitorId(), initialState());
+  save(await visitorId(), blankState());
   revalidatePath("/", "layout");
+}
+
+export async function ornekYukle() {
+  await apply(addSamples, true);
 }
 
 export async function potAc(form: FormData) {
@@ -79,6 +84,8 @@ export async function gorevDegistir(form: FormData) {
     const pot = potById(s, text(form, "potId"));
     const wish = text(form, "wish").trim().slice(0, 300);
     const limit = toKurus(text(form, "limit"));
+    const until = Number(text(form, "until"));
+    if (!Number.isInteger(until) || until < s.month || until > 11) throw new Error("Yetki bitişi bugünden sonraki bir ay olmalı.");
     if (wish && wish !== pot.wish) {
       if (!hasKey()) throw new Error("Cümleyle görev değiştirmek için Gemini anahtarı gerekiyor. Bütçe sınırı değişmedi.");
       pot.criteria = await parseWish(pot, wish);
@@ -86,10 +93,22 @@ export async function gorevDegistir(form: FormData) {
       if (pot.category === "ucus" && pot.criteria.destination) pot.name = `${pot.criteria.destination} tatili`;
     }
     pot.limit = limit; // hata olursa sınır değişmeden kalır
+    pot.until = until;
     pot.note = undefined;
-    log(s, pot.name, "Kullanıcı", `Yetki güncellendi: ${wish}`);
+    log(s, pot.name, "Kullanıcı", `${pot.name} ajanının yetkisi güncellendi`, undefined, [`Görev: “${pot.wish}”`, `En çok ${tl(limit)}; ${monthName(until)} ayına kadar.`]);
     scan(s, pot);
     s.flash = { tone: "tamam", text: `${pot.name} ajanı yeni görevle yeniden taradı.` };
+  }, true);
+}
+
+export async function yetkiUzat(form: FormData) {
+  await apply(async (s) => {
+    const pot = potById(s, text(form, "potId"));
+    pot.until = Math.min(11, s.month + 3);
+    pot.note = undefined;
+    log(s, pot.name, "Kullanıcı", `${pot.name} ajanının yetkisi uzatıldı`, undefined, [`Yeni bitiş: ${monthName(pot.until)}.`]);
+    scan(s, pot);
+    s.flash = { tone: "tamam", text: `${pot.name} ajanı yeniden çalışıyor.` };
   }, true);
 }
 

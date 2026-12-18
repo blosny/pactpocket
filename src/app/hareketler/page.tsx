@@ -9,9 +9,11 @@ export default async function Hareketler() {
   const { logs } = await currentState();
   return (
     <>
-      <h1 className="baslik">Hareketler</h1>
-      <p className="soluk">Her istek, verilen karar ve nedeni burada görünür.</p>
-      <div className="kart kaydir">
+      <section className="baslik">
+        <h1>Hareketler</h1>
+        <p>Her istek, verilen karar ve nedeni burada görünür.</p>
+      </section>
+      <div className="panel kaydir">
         <table>
           <thead><tr><th>Ay</th><th>Pot</th><th>Kim</th><th>Karar</th><th>Ne oldu</th></tr></thead>
           <tbody>
@@ -19,7 +21,7 @@ export default async function Hareketler() {
               <tr key={i}>
                 <td>{monthName(l.month)}</td><td>{l.pot}</td><td>{l.actor}</td>
                 <td>{l.decision && <span className={`rozet ${l.decision}`}>{karar[l.decision]}</span>}</td>
-                <td>{l.text}</td>
+                <td>{l.text}{l.lines ? ` — ${l.lines.join("; ")}` : ""}</td>
               </tr>
             ))}
           </tbody>

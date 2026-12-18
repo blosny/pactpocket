@@ -1,5 +1,5 @@
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
-import { initialState, log, type State } from "../domain/engine.ts";
+import { blankState, log, type State } from "../domain/engine.ts";
 import { advise, hasKey } from "./gemini.ts";
 
 // Her ziyaretçinin kendi demo durumu vardır; küçük bir JSON dosyasında tutulur.
@@ -8,7 +8,7 @@ export const validId = (id: string | undefined): id is string => /^[0-9a-f-]{36}
 
 export function load(id: string | undefined): State {
   const file = `${DIR}/${id}.json`;
-  if (!validId(id) || !existsSync(file)) return initialState();
+  if (!validId(id) || !existsSync(file)) return blankState();
   return JSON.parse(readFileSync(file, "utf-8")) as State;
 }
 
@@ -29,9 +29,9 @@ export async function enrich(state: State) {
     if (!hasKey()) continue;
     try {
       await advise(state, pot);
-      log(state, pot.name, "Ajan", `Gemini gerekçesi: ${pot.note?.text ?? "yanıt kullanılamadı"}`);
+      log(state, pot.name, "Ajan", `${pot.name} ajanı seçimini şöyle açıkladı`, undefined, [pot.note?.text ?? "Yanıt kullanılamadı."]);
     } catch (error) {
-      log(state, pot.name, "Ajan", `Model kullanılamadı, kural tabanlı seçimle devam: ${(error as Error).message}`);
+      log(state, pot.name, "Ajan", "Yapay zekâ modeline ulaşılamadı; kural tabanlı seçimle devam ediliyor", undefined, [(error as Error).message]);
       return;
     }
   }

@@ -6,19 +6,28 @@ PactPocket, Paycell içinde çalışacak şekilde tasarlanan bir özelliğin web
 
 > Bu bir prototiptir. Harcamalar, ödeme, firmalar ve fiyatlar temsilidir; gerçek para hareketi ve gerçek Paycell entegrasyonu yoktur.
 
-![Potlar ve ajanlar](docs/ana-sayfa.png)
+![Açılış ekranı](docs/giris.png)
 
-## Bir dakikada demo
+Site pot olmadan açılır; ilk ekran ne yapıldığını anlatır ve üç yol sunar: altyazılı otomatik tur, örnek potlar veya cümleyle kendi pot.
 
-**▶ Otomatik tur** düğmesi hikâyeyi altyazılarla baştan sona oynatır. Elle denemek için:
+![Potlar ve ajan akışı](docs/ana-sayfa.png)
 
-0. **Kendi potunu aç:** "Yazın disk frenli bir bisiklet almak istiyorum, 9.000 TL" gibi bir cümle yaz. Katalogda uçuş, kulaklık, telefon, bisiklet ve üyelik var.
-1. **1 ay ilerlet:** harcamalar gelir, küsurat ve yüzdeler potlara dolar.
-2. Her potun ajanı seçenekleri tarar, neden elediğini gösterir, fiyat geçmişini çizer ve gerektiğinde daha pahalı ama daha iyi seçeneği nedeniyle önerir.
-3. Pot yetince ajan **onayını ister**.
-4. **Fiyatı artır** dedikten sonra onayla: para çekilmez, yeni fiyatla tekrar sorulur.
-5. Onayla, sonra **iade iste**: para aynı pota döner.
-6. **Sınırları dene:** başka potun parasıyla veya sınır üstü ödeme engellenir.
+Sağdaki **ajan akışı** ajanların ne taradığını, neyi neden elediğini, fiyat değişimlerini ve kural motorunun kararlarını gösterir.
+
+## Demo akışı
+
+Sayfanın üstündeki dört adımlı çubuk nerede olduğunu gösterir: **Pot kur → Biriksin → Onayla → Teslim**. "Sıradaki adım" kutusu bir sonraki hareketi söyler.
+
+1. **Pot kur:** otomatik turu oynat, örnek potları yükle veya "Yazın disk frenli bir bisiklet almak istiyorum, 9.000 TL" gibi bir cümle yaz. Katalogda uçuş, kulaklık, telefon, bisiklet ve üyelik var.
+2. **Biriksin:** "1 ay ilerlet" ile harcamalar gelir, küsurat ve yüzdeler potlara dolar; ajanlar fiyatı yeniden tarar ve fiyat düşerse akışa bildirim düşer.
+3. **Onayla:** pot yetince ajan gerekçesiyle öneri sunar. "Fiyatı artır" dedikten sonra onaylarsan para çekilmez, yeni fiyatla tekrar sorulur.
+4. **Teslim:** geldi onayı veya iade; iade parayı aynı pota döndürür.
+
+Her ajana tutar sınırının yanında **yetki süresi** de verilir; süre dolunca ajan aramayı bırakır, ödeme reddedilir ve kullanıcı "Yetkiyi 3 ay uzat" der.
+
+Sağdaki "Ajanlar ne yapıyor?" paneli yazılım bilmeyen biri için tasarlandı: ajanın işi tara, ele, öner olarak üç adımda anlatılır; her taramada "11 seçeneğe baktı → 8'ini eledi → 3'ü kaldı" özeti çıkar, elenme nedenleri "Neden elendiler?" altında durur.
+
+"Sınırları dene" bölümü başka potun parasıyla ve sınır üstü ödemeyi dener; ikisi de kural motorunda durur.
 
 ![Cümleyle açılan pot](docs/yeni-pot.png)
 

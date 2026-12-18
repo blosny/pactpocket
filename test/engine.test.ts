@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { amountOf, categoryOf, bestValue, candidates, createPot, history, reason, removePot, tourStep, TOUR, advance, currentPrice, initialState, pay, potById, raisePrice, settle, violation, offerById, type State } from "../src/domain/engine.ts";
+import { scan, addSamples, blankState, amountOf, categoryOf, bestValue, candidates, createPot, history, reason, removePot, tourStep, TOUR, advance, currentPrice, initialState, pay, potById, raisePrice, settle, violation, offerById, type State } from "../src/domain/engine.ts";
 import { toKurus } from "../src/domain/money.ts";
 import { percentOf, roundUp } from "../src/domain/savings.ts";
 
@@ -126,4 +126,35 @@ test("kelime parçaları kategori sayılmaz", () => {
   assert.equal(categoryOf("Gideri az bir araba"), undefined);
   assert.equal(categoryOf("Tasarım programı alacağım"), "abonelik");
   assert.equal(categoryOf("Haziranda İzmir'e gideyim"), "ucus");
+});
+
+test("site boş başlar; örnekler istenince yüklenir; potsuz ay ilerlemez", () => {
+  const s = blankState();
+  assert.equal(s.pots.length, 0);
+  assert.throws(() => advance(s), /pot/);
+  addSamples(s);
+  assert.equal(s.pots.length, 3);
+  addSamples(s);
+  assert.equal(s.pots.length, 3);
+  assert.ok(s.logs.some((l) => l.lines && l.more));
+});
+
+test("takip edilen fiyat düşünce akışa bildirim düşer", () => {
+  const s = initialState();
+  let dustu = false;
+  for (let i = 0; i < 6; i++) { advance(s); dustu ||= s.logs.slice(0, 6).some((l) => l.text.startsWith("Fiyat düştü")); }
+  assert.ok(dustu);
+});
+
+test("yetki süresi dolunca ajan durur, ödeme reddedilir, yenilenince sürer", () => {
+  const s = initialState();
+  for (let i = 0; i < 5; i++) advance(s);
+  const p = potById(s, "tasarim");
+  assert.equal(p.pick, undefined);
+  assert.ok(s.logs.some((l) => l.text.includes("yetkisi bitti")));
+  assert.equal(pay(s, "tasarim", "a1", 1_000_000), "RED");
+  assert.equal(p.payment, undefined);
+  p.until = 8;
+  scan(s, p);
+  assert.ok(p.pick);
 });
