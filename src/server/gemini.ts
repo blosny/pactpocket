@@ -77,6 +77,7 @@ export async function parseWish(pot: { category: Category }, wish: string, fetch
     },
     kulaklik: { noiseCancel: { type: "boolean" }, minBattery: { type: "integer" }, refundableOnly: { type: "boolean" } },
     telefon: { minStorage: { type: "integer", description: "GB" }, refundableOnly: { type: "boolean" } },
+    mutfak: { tur: { type: "string", enum: ["robot", "fritöz", "kahve makinesi", "blender"], description: "ürün türü" }, refundableOnly: { type: "boolean" } },
     bisiklet: { electric: { type: "boolean" }, discBrake: { type: "boolean", description: "disk fren istiyor" }, refundableOnly: { type: "boolean" } },
     abonelik: { studentPlan: { type: "boolean" }, refundableOnly: { type: "boolean" } },
   }[pot.category];

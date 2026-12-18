@@ -1,9 +1,11 @@
 import { CATALOG, priceAt, type Category, type Offer } from "./catalog.ts";
+import { HASSAS, KATEGORI, tolerans } from "./habits.ts";
 import { tl } from "./money.ts";
 import { percentOf, roundUp } from "./savings.ts";
 
 /** Ajanın aradığı ölçütler. Bütçeyi yalnızca kullanıcı belirler. */
 export interface Criteria {
+  tur?: string;
   destination?: string;
   dateFrom?: string;
   dateTo?: string;
@@ -67,6 +69,9 @@ export interface State {
   month: number;
   pots: Pot[];
   spends: Spend[];
+  gecmis?: Spend[]; // tüm aylar; alışkanlık analizi için
+  kisisellestir?: boolean; // false ise harcama alışkanlığı aramayı ve pot önerilerini etkilemez
+  onerilerGizli?: string[]; // kullanıcının "şimdi değil" dediği öneriler
   logs: Log[];
   overrides: Record<string, number>; // demo için elle değiştirilen fiyatlar
   flash?: { tone: "tamam" | "sor" | "red"; text: string };
@@ -77,7 +82,7 @@ export const monthName = (month: number) => `${AYLAR[month % 12]} ${2027 + Math.
 
 const HARCAMALAR: [string, number][] = [
   ["Market", 124_750], ["Kahve", 18_750], ["Ulaşım kartı", 46_300], ["Yemek siparişi", 38_450],
-  ["Kırtasiye", 21_920], ["Fatura", 89_640], ["Sinema", 33_200], ["Market", 97_380],
+  ["Kuyumcu", 184_000], ["Fatura", 89_640], ["Sinema", 33_200], ["Market", 97_380],
   ["Giyim", 164_990], ["Kahve", 16_400], ["Yemek siparişi", 41_275], ["Eczane", 27_860],
 ];
 
@@ -105,6 +110,7 @@ export function violation(offer: Offer, price: number, pot: Pot, month = 0): str
   if (c.refundableOnly && !offer.refundable) return "iade edilemez";
   if (c.noiseCancel && !offer.noiseCancel) return "gürültü engellemiyor";
   if (c.minBattery && (offer.battery ?? 0) < c.minBattery) return "pil süresi kısa";
+  if (c.tur && offer.tur !== c.tur) return "başka tür";
   if (c.studentPlan && !offer.student) return "öğrenci planı değil";
   if (c.baggage && !offer.baggage) return "bagajsız";
   if (c.discBrake && !offer.perks.includes("disk fren")) return "disk freni yok";
@@ -125,7 +131,7 @@ export function bestValue(state: State, pot: Pot): Offer | undefined {
   const affordable = all.filter((o) => currentPrice(state, o.id) <= pot.balance);
   const pool = affordable.length ? affordable : all;
   if (!pool.length) return undefined;
-  const ceiling = currentPrice(state, pool[0].id) * 1.15;
+  const ceiling = currentPrice(state, pool[0].id) * tolerans(state);
   return pool.filter((o) => currentPrice(state, o.id) <= ceiling).sort((a, b) => b.rating - a.rating)[0];
 }
 
@@ -226,6 +232,15 @@ export function advance(state: State) {
     return { shop, amount, saved };
   });
   for (const pot of open) pot.balance += pot.monthly;
+  const onceki = state.gecmis ?? [];
+  for (const s of state.spends) {
+    const kategori = KATEGORI[s.shop];
+    const gorulmus = onceki.some((x) => KATEGORI[x.shop] === kategori);
+    if (kategori && HASSAS[kategori] && !gorulmus) {
+      log(state, "Tüm potlar", "Ajan", `${s.shop} harcamanı gördüm, sormadan önerilerde kullanmadım`, undefined, [HASSAS[kategori], "Bu bilgiyi alışkanlık analizime de katmıyorum."]);
+    }
+  }
+  state.gecmis = [...onceki, ...state.spends];
   const total = state.spends.reduce((t, s) => t + s.saved, 0) + open.reduce((t, p) => t + p.monthly, 0);
   log(state, "Tüm potlar", "Birikim", `Bu ay potlara ${tl(total)} aktı`, undefined, ["Harcamalardan küsurat ve yüzde, ayrıca aylık aktarımlar."]);
   for (const pot of state.pots) scan(state, pot);
@@ -293,12 +308,13 @@ export function raisePrice(state: State, potId: string) {
 }
 
 const LABEL: Record<Category, [string, string]> = {
-  ucus: ["Tatil", "✈️"], kulaklik: ["Kulaklık", "🎧"], telefon: ["Telefon", "📱"], bisiklet: ["Bisiklet", "🚲"], abonelik: ["Üyelik", "🎨"],
+  ucus: ["Tatil", "✈️"], kulaklik: ["Kulaklık", "🎧"], telefon: ["Telefon", "📱"], bisiklet: ["Bisiklet", "🚲"], abonelik: ["Üyelik", "🎨"], mutfak: ["Mutfak aleti", "🍳"],
 };
 
 /** Cümleden kategoriyi kodla çıkarır. */
 export function categoryOf(wish: string): Category | undefined {
   const t = wish.toLocaleLowerCase("tr");
+  if (/mutfak|fritöz|airfryer|air fryer|blender|kahve makinesi/.test(t)) return "mutfak";
   if (/kulaklık/.test(t)) return "kulaklik";
   if (/telefon/.test(t)) return "telefon";
   if (/bisiklet/.test(t)) return "bisiklet";
@@ -317,7 +333,7 @@ export function amountOf(wish: string): number | undefined {
 
 export function createPot(state: State, wish: string, criteria: Criteria = {}): Pot {
   const category = categoryOf(wish);
-  if (!category) throw new Error("Bunu henüz alamıyorum. Katalogda uçuş, kulaklık, telefon, bisiklet ve üyelik var.");
+  if (!category) throw new Error("Bunu henüz alamıyorum. Katalogda uçuş, kulaklık, telefon, mutfak aleti, bisiklet ve üyelik var.");
   if (state.pots.length >= 6) throw new Error("Demoda en fazla 6 pot açılabilir.");
   const prices = CATALOG.filter((o) => o.category === category).map((o) => o.base).sort((a, b) => a - b);
   const target = amountOf(wish) ?? prices[Math.floor(prices.length / 2)];
@@ -349,7 +365,12 @@ export function removePot(state: State, potId: string) {
 /** Otomatik turun adımları; her biri gerçek kurallardan geçer. */
 export const TOUR = 8;
 export function tourStep(state: State, step: number): State {
-  if (step === 0) return initialState();
+  if (step === 0) {
+    const s = blankState();
+    addSample(s, "tatil");
+    addSample(s, "kulaklik");
+    return s;
+  }
   state.flash = undefined;
   const tatil = potById(state, "tatil");
   if (step === 1 || step === 2) advance(state);
@@ -388,7 +409,6 @@ export function addSample(state: State, id: string) {
 export const SAMPLES = [
   { id: "tatil", name: "Kapadokya tatili" },
   { id: "kulaklik", name: "Kulaklık" },
-  { id: "tasarim", name: "Tasarım programı" },
 ] as const;
 
 export function initialState(): State {

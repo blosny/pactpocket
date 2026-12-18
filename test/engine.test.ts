@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
+import { profil } from "../src/domain/habits.ts";
 import { scan, addSamples, blankState, amountOf, categoryOf, bestValue, candidates, createPot, history, reason, removePot, tourStep, TOUR, advance, currentPrice, initialState, pay, potById, raisePrice, settle, violation, offerById, type State } from "../src/domain/engine.ts";
 import { toKurus } from "../src/domain/money.ts";
 import { percentOf, roundUp } from "../src/domain/savings.ts";
@@ -157,4 +158,41 @@ test("yetki süresi dolunca ajan durur, ödeme reddedilir, yenilenince sürer", 
   p.until = 8;
   scan(s, p);
   assert.ok(p.pick);
+});
+
+test("alışkanlık: harcama tarzı çıkar, hassas harcama kullanılmaz ve kapatılabilir", () => {
+  const s = initialState();
+  assert.equal(profil(s).veriVar, false);
+  advance(s); // kuyumcu harcaması gelir
+  const p = profil(s);
+  assert.equal(p.veriVar, true);
+  assert.ok(p.kullanilmayan.some((k) => k.kategori === "takı"));
+  assert.ok(!p.enCok || p.enCok.kategori !== "takı");
+  assert.ok(s.logs.some((l) => l.text.includes("Kuyumcu") && l.text.includes("kullanmadım")));
+  assert.ok(!s.logs.some((l) => /düğün|damatlık|gelinlik/i.test(l.text) && l.actor === "Ajan" && /öner/i.test(l.text) && !l.text.includes("kullanmadım")));
+  const acikTolerans = p.tolerans;
+  s.kisisellestir = false;
+  assert.equal(profil(s).tolerans, 1.15);
+  assert.ok(acikTolerans !== undefined);
+});
+
+test("pot önerisi: harcamadan çıkar, kapatılınca kaybolur, hassas harcamadan üretilmez", async () => {
+  const { oneriler } = await import("../src/domain/habits.ts");
+  const s = initialState();
+  assert.equal(oneriler(s).length, 0);
+  for (let i = 0; i < 3; i++) advance(s);
+  const liste = oneriler(s);
+  assert.ok(liste.some((o) => o.id === "bisiklet"));
+  const olay = liste.find((o) => o.id === "evlilik");
+  assert.ok(olay?.soru, "yaşam olayı kendiliğinden değil, soru olarak gelir");
+  assert.ok(liste.filter((o) => !o.soru).every((o) => !/düğün|nişan|evlilik|takı|kuyumcu/i.test(o.baslik + o.neden)));
+  const once = s.pots.length;
+  for (const p of olay.potlar) createPot(s, p.wish, p.criteria);
+  assert.equal(s.pots.length, once + 2);
+  assert.ok(s.pots.some((p) => p.category === "mutfak"));
+  s.kisisellestir = false;
+  assert.equal(oneriler(s).length, 0);
+  s.kisisellestir = undefined;
+  s.onerilerGizli = ["bisiklet"];
+  assert.ok(!oneriler(s).some((o) => o.id === "bisiklet"));
 });

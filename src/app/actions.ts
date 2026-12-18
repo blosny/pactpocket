@@ -7,6 +7,7 @@ import {
   tourStep, TOUR, type Criteria, type State,
 } from "../domain/engine.ts";
 import { monthName } from "../domain/engine.ts";
+import { oneriler } from "../domain/habits.ts";
 import { tl, toKurus } from "../domain/money.ts";
 import { hasKey, parseWish } from "../server/gemini.ts";
 import { enrich, load, save } from "../server/store.ts";
@@ -143,4 +144,27 @@ export async function baskaPot(form: FormData) {
 
 export async function sinirAsimi() {
   await apply((s) => pay(s, "tatil", "u5", currentPrice(s, "u5")));
+}
+
+/** Harcama alışkanlığından kişiselleştirmeyi açar veya kapatır. */
+export async function kisisellestir() {
+  await apply((s) => {
+    s.kisisellestir = s.kisisellestir === false;
+    for (const pot of s.pots) scan(s, pot);
+    s.flash = { tone: "tamam", text: s.kisisellestir === false ? "Kişiselleştirme kapandı. Ajan harcamalarına bakmıyor." : "Kişiselleştirme açıldı." };
+  });
+}
+
+export async function oneriAc(form: FormData) {
+  await apply((s) => {
+    const o = oneriler(s).find((x) => x.id === text(form, "id"));
+    if (!o) throw new Error("Bu öneri artık geçerli değil.");
+    for (const p of o.potlar) createPot(s, p.wish, p.criteria);
+  }, true);
+}
+
+export async function oneriGizle(form: FormData) {
+  await apply((s) => {
+    s.onerilerGizli = [...(s.onerilerGizli ?? []), text(form, "id")];
+  });
 }

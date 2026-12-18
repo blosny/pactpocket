@@ -1,5 +1,5 @@
 // Temsili katalog: firmalar, ürünler, puanlar ve fiyatlar gerçek değildir.
-export type Category = "ucus" | "kulaklik" | "telefon" | "bisiklet" | "abonelik";
+export type Category = "ucus" | "kulaklik" | "telefon" | "bisiklet" | "abonelik" | "mutfak";
 
 export interface Offer {
   id: string;
@@ -18,6 +18,7 @@ export interface Offer {
   battery?: number; // saat
   storage?: number; // GB
   electric?: boolean;
+  tur?: "robot" | "fritöz" | "kahve makinesi" | "blender";
   student?: boolean;
 }
 
@@ -32,6 +33,7 @@ const kulaklik = item("kulaklik");
 const telefon = item("telefon");
 const bisiklet = item("bisiklet");
 const uyelik = item("abonelik");
+const mutfak = item("mutfak");
 
 export const CATALOG: Offer[] = [
   ucus("u1", "Bulut Havayolu", "Kapadokya", "2027-06-21", "07:40", 3190, 4.0, false),
@@ -69,6 +71,12 @@ export const CATALOG: Offer[] = [
   uyelik("a3", "Palet", "Palet Pro, yıllık öğrenci", 990, 4.0, ["1 cihaz"], { student: true, refundable: false }),
   uyelik("a4", "Atölye", "Atölye yıllık öğrenci", 1360, 3.8, ["1 cihaz"], { student: true }),
   uyelik("a5", "Fırça", "Fırça Plus, yıllık öğrenci", 1540, 4.8, ["3 cihaz", "200 GB bulut"], { student: true }),
+
+  mutfak("m1", "Evim Teknoloji", "Şef Pro mutfak robotu, 1000 W", 6400, 4.5, ["2 yıl garanti", "6 hazne"], { tur: "robot" }),
+  mutfak("m2", "TeknoRaf", "Mikser Plus mutfak robotu", 3900, 4.0, ["2 yıl garanti"], { tur: "robot" }),
+  mutfak("m3", "Evim Teknoloji", "Hava fritözü 5 litre", 3200, 4.4, ["2 yıl garanti"], { tur: "fritöz" }),
+  mutfak("m4", "Dijital Çarşı", "Barista otomatik kahve makinesi", 8900, 4.7, ["3 yıl garanti", "süt köpürtücü"], { tur: "kahve makinesi" }),
+  mutfak("m5", "TeknoRaf", "Kompakt blender seti", 1850, 3.9, ["1 yıl garanti"], { refundable: false, tur: "blender" }),
 ];
 
 const DALGA = [1.06, 1.02, 0.94, 1.0, 0.9, 0.96, 1.04, 0.93];

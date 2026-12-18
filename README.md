@@ -8,28 +8,28 @@ PactPocket, Paycell içinde çalışacak şekilde tasarlanan bir özelliğin web
 
 ![Açılış ekranı](docs/giris.png)
 
-Site pot olmadan açılır; ilk ekran ne yapıldığını anlatır ve üç yol sunar: altyazılı otomatik tur, örnek potlar veya cümleyle kendi pot.
+Site pot olmadan açılır. Telefon çerçevesindeki ilk ekran üç yol sunar: yanındaki rehberle adım adım gezinti ("İleri" ile kendi hızında), örnek pot veya cümleyle kendi pot.
 
-![Potlar ve ajan akışı](docs/ana-sayfa.png)
+![Pot detayı ve ajan seçimi](docs/ana-sayfa.png)
 
-Sağdaki **ajan akışı** ajanların ne taradığını, neyi neden elediğini, fiyat değişimlerini ve kural motorunun kararlarını gösterir.
+Her pot kendi sayfasında ajanın "11 seçeneğe baktı, 8'ini eledi, 3'ü kaldı" özetini, seçimini ve gerekçesini gösterir. Ajanın ne yaptığı ve kural motorunun kararları **Ajan günlüğü** sekmesindedir.
 
 ## Demo akışı
 
-Sayfanın üstündeki dört adımlı çubuk nerede olduğunu gösterir: **Pot kur → Biriksin → Onayla → Teslim**. "Sıradaki adım" kutusu bir sonraki hareketi söyler.
+Yandaki rehber nerede olduğunu ve sıradaki hareketi söyler: **Pot kur → Biriksin → Onayla → Teslim**.
 
-1. **Pot kur:** otomatik turu oynat, örnek potları yükle veya "Yazın disk frenli bir bisiklet almak istiyorum, 9.000 TL" gibi bir cümle yaz. Katalogda uçuş, kulaklık, telefon, bisiklet ve üyelik var.
+1. **Pot kur:** rehberli gezintiyi başlat, örnek potu yükle veya "Yazın disk frenli bir bisiklet almak istiyorum, 9.000 TL" gibi bir cümle yaz. Katalogda uçuş, kulaklık, telefon, mutfak aleti, bisiklet ve üyelik var (anlaşmalı satıcılar ve fiyatlar temsilidir).
 2. **Biriksin:** "1 ay ilerlet" ile harcamalar gelir, küsurat ve yüzdeler potlara dolar; ajanlar fiyatı yeniden tarar ve fiyat düşerse akışa bildirim düşer.
 3. **Onayla:** pot yetince ajan gerekçesiyle öneri sunar. "Fiyatı artır" dedikten sonra onaylarsan para çekilmez, yeni fiyatla tekrar sorulur.
 4. **Teslim:** geldi onayı veya iade; iade parayı aynı pota döndürür.
 
 Her ajana tutar sınırının yanında **yetki süresi** de verilir; süre dolunca ajan aramayı bırakır, ödeme reddedilir ve kullanıcı "Yetkiyi 3 ay uzat" der.
 
-Sağdaki "Ajanlar ne yapıyor?" paneli yazılım bilmeyen biri için tasarlandı: ajanın işi tara, ele, öner olarak üç adımda anlatılır; her taramada "11 seçeneğe baktı → 8'ini eledi → 3'ü kaldı" özeti çıkar, elenme nedenleri "Neden elendiler?" altında durur.
+Ajan günlüğündeki "Kuralları dene" bölümü başka potun parasıyla ve sınır üstü ödemeyi dener; ikisi de kural motorunda durur.
 
-"Sınırları dene" bölümü başka potun parasıyla ve sınır üstü ödemeyi dener; ikisi de kural motorunda durur.
+![Harcamalarına göre öneri ve analiz](docs/oneri.png)
 
-![Cümleyle açılan pot](docs/yeni-pot.png)
+**Harcama analizi (isteğe bağlı, kapatılabilir):** kural tabanlı bir "tarzın" kartı ve harcamalara göre pot önerileri çıkar (ulaşım harcaması → bisiklet potu gibi). Kuyumcu harcaması gibi özel hayata işaret edebilecek bir kalem görürse varsayım yapmaz, **soru sorar**: "Bir hazırlık içinde misin?" Evet dersen balayı tatili ve mutfak robotu potları önerir; hayır dersen bir daha sormaz. Sağlık harcamalarından hiçbir çıkarım yapılmaz. Analiz yalnızca kuralla çalışır; harcama verisi yapay zekâ servisine gönderilmez.
 
 ![Sınır aşımı engellenir](docs/engel.png)
 
@@ -88,7 +88,6 @@ Modele yalnızca pottaki istek cümlesi ve temsili katalog gider; bakiye, ad vey
 
 ## Her karar kayıt altında
 
-![Hareketler](docs/hareketler.png)
 
 ## Mimari
 
@@ -118,7 +117,7 @@ Yapay zekâ için (isteğe bağlı): `env.example` dosyasını `.env.local` adı
 | Parça | Durum |
 |---|---|
 | Potlar, cümleyle pot açma, birikim, hedef tahmini | Çalışıyor (harcamalar temsili) |
-| Fiyat geçmişi grafiği, otomatik tur | Çalışıyor (fiyatlar temsili) |
+| Fiyat geçmişi grafiği, rehberli gezinti, harcama analizi ve öneri | Çalışıyor (fiyatlar temsili) |
 | Ajan elemesi, fiyat takibi, onay, iade, sınırlar | Çalışıyor, testli |
 | Gemini bağlantısı | Çalışıyor; gerçek anahtarla denendi |
 | Ödeme ve katalog | Sahte sağlayıcı, temsili ürünler |
