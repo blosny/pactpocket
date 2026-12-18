@@ -11,7 +11,7 @@ export default function Layout({ children }: { children: ReactNode }) {
   return (
     <html lang="tr">
       <body>
-        <main>{children}</main>
+        {children}
         <footer>
           Prototip · harcamalar, ödeme, firmalar ve fiyatlar temsilidir · <Link href="/gizlilik">Gizlilik ve KVKK notu</Link>
         </footer>

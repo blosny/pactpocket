@@ -2,7 +2,8 @@ type Kurus = number; // para her yerde kuruş olarak tam sayı
 
 const bicim = new Intl.NumberFormat("tr-TR", { style: "currency", currency: "TRY" });
 
-export const tl = (kurus: Kurus): string => bicim.format(kurus / 100);
+/** Kuruşu olmayan tutarda ",00" yazılmaz; rakamlar daha rahat okunur. */
+export const tl = (kurus: Kurus): string => bicim.format(kurus / 100).replace(/,00$/, "");
 
 /** Formdan gelen "1250" veya "12,50" değerini kuruşa çevirir. */
 export function toKurus(input: string): Kurus {

@@ -1,7 +1,7 @@
 import { CATALOG, priceAt, type Category, type Offer } from "./catalog.ts";
 import { HASSAS, KATEGORI, tolerans } from "./habits.ts";
 import { tl } from "./money.ts";
-import { percentOf, roundUp } from "./savings.ts";
+import { VARSAYILAN_ORANLAR, roundUp, tierSaving, type Tier } from "./savings.ts";
 
 /** Ajanın aradığı ölçütler. Bütçeyi yalnızca kullanıcı belirler. */
 export interface Criteria {
@@ -35,6 +35,9 @@ export interface Pot {
   balance: number;
   monthly: number;
   percent: number;
+  mode?: "oran" | "kusurat"; // birikim yöntemi: aralığa göre oran ya da küsuratı yukarı yuvarla
+  tiers?: Tier[]; // harcama aralığına göre birikim oranı
+  ortak?: { uye: string; tutar: number; ay: number }[]; // ortak (aile) pota gelen transferler
   wish: string;
   criteria: Criteria;
   limit: number; // ajanın yetki sınırı
@@ -52,6 +55,7 @@ export interface Spend {
   shop: string;
   amount: number;
   saved: number;
+  ay?: number;
 }
 
 export interface Log {
@@ -65,6 +69,15 @@ export interface Log {
   decision?: "IZIN" | "RED" | "YENIDEN_SOR";
 }
 
+/** Cümle tek başına yetmediğinde pot açılmaz, kullanıcıya sorulur. Bütçeyi sistem belirlemez. */
+export interface Taslak {
+  wish: string;
+  ad?: string; // yoksa ürün katalogda yok demektir
+  enAz?: number;
+  enCok?: number;
+  oneriler?: number[];
+}
+
 export interface State {
   month: number;
   pots: Pot[];
@@ -72,6 +85,9 @@ export interface State {
   gecmis?: Spend[]; // tüm aylar; alışkanlık analizi için
   kisisellestir?: boolean; // false ise harcama alışkanlığı aramayı ve pot önerilerini etkilemez
   onerilerGizli?: string[]; // kullanıcının "şimdi değil" dediği öneriler
+  olay?: "evlilik"; // kullanıcı "evet" derse; kendiliğinden doldurulmaz
+  aktarim?: number; // bu ay potlara giden düzenli aktarım
+  taslak?: Taslak; // henüz açılmamış pot: bütçe sorusu veya katalogda olmayan ürün
   logs: Log[];
   overrides: Record<string, number>; // demo için elle değiştirilen fiyatlar
   flash?: { tone: "tamam" | "sor" | "red"; text: string };
@@ -123,6 +139,19 @@ export function candidates(state: State, pot: Pot): Offer[] {
   return CATALOG.filter((o) => violation(o, currentPrice(state, o.id), pot, state.month) === null).sort(
     (a, b) => currentPrice(state, a.id) - currentPrice(state, b.id),
   );
+}
+
+/** Elenen her seçenek ve nedeni. */
+export const elenenler = (state: State, pot: Pot) =>
+  CATALOG.filter((o) => o.category === pot.category).flatMap((offer) => {
+    const neden = violation(offer, currentPrice(state, offer.id), pot, state.month);
+    return neden ? [{ offer, neden }] : [];
+  });
+
+/** Uyan seçenek yoksa: tek engel tutarsa en ucuz uygun fiyat. */
+export function sinirDisiEnUcuz(state: State, pot: Pot): number | undefined {
+  const uygun = candidates(state, { ...pot, limit: Infinity });
+  return uygun.length ? currentPrice(state, uygun[0].id) : undefined;
 }
 
 /** En ucuzun %15 fazlasına kadar olanlar arasında en yüksek puanlıyı seçer; pot yetiyorsa yetenlerden. */
@@ -203,9 +232,14 @@ export function scan(state: State, pot: Pot) {
   }
 }
 
+export const tiersOf = (pot: Pot): Tier[] => pot.tiers ?? VARSAYILAN_ORANLAR;
+/** Bir harcamadan pota giden tutar; yöntem potun kendi seçimidir. */
+export const potaGiden = (pot: Pot, amount: number): number =>
+  pot.mode === "kusurat" ? roundUp(amount, 1000) : tierSaving(amount, tiersOf(pot));
+
 export function monthlyRate(pot: Pot): number {
-  const ortalama = HARCAMALAR.slice(0, 8).reduce((t, [, a]) => t + a, 0);
-  return pot.monthly + percentOf(ortalama, pot.percent);
+  const aylik = HARCAMALAR.slice(0, 8).reduce((t, [, a]) => t + potaGiden(pot, a), 0);
+  return pot.monthly + aylik;
 }
 
 export function forecast(state: State, pot: Pot): string {
@@ -224,14 +258,15 @@ export function advance(state: State) {
   state.spends = Array.from({ length: 8 }, (_, i) => {
     const [shop, amount] = HARCAMALAR[(state.month * 3 + i) % HARCAMALAR.length];
     let saved = 0;
-    open.forEach((pot, sira) => {
-      const pay = percentOf(amount, pot.percent) + (sira === 0 ? roundUp(amount, 1000) : 0);
+    open.forEach((pot) => {
+      const pay = potaGiden(pot, amount);
       pot.balance += pay;
       saved += pay;
     });
-    return { shop, amount, saved };
+    return { shop, amount, saved, ay: state.month };
   });
   for (const pot of open) pot.balance += pot.monthly;
+  state.aktarim = open.reduce((t, p) => t + p.monthly, 0);
   const onceki = state.gecmis ?? [];
   for (const s of state.spends) {
     const kategori = KATEGORI[s.shop];
@@ -242,7 +277,7 @@ export function advance(state: State) {
   }
   state.gecmis = [...onceki, ...state.spends];
   const total = state.spends.reduce((t, s) => t + s.saved, 0) + open.reduce((t, p) => t + p.monthly, 0);
-  log(state, "Tüm potlar", "Birikim", `Bu ay potlara ${tl(total)} aktı`, undefined, ["Harcamalardan küsurat ve yüzde, ayrıca aylık aktarımlar."]);
+  log(state, "Tüm potlar", "Birikim", `Bu ay potlara ${tl(total)} aktı`, undefined, ["Harcamalardan belirlediğin orana göre, ayrıca aylık aktarımlar."]);
   for (const pot of state.pots) scan(state, pot);
   state.flash = { tone: "tamam", text: `${monthName(state.month)} geldi. Potlar doldu, ajanlar fiyatları yeniden taradı.` };
 }
@@ -311,10 +346,25 @@ const LABEL: Record<Category, [string, string]> = {
   ucus: ["Tatil", "✈️"], kulaklik: ["Kulaklık", "🎧"], telefon: ["Telefon", "📱"], bisiklet: ["Bisiklet", "🚲"], abonelik: ["Üyelik", "🎨"], mutfak: ["Mutfak aleti", "🍳"],
 };
 
+const TUR_AD: Record<string, string> = {
+  robot: "Mutfak robotu", fritöz: "Hava fritözü", "kahve makinesi": "Kahve makinesi", blender: "Blender", "tost makinesi": "Tost makinesi",
+};
+
+/** Mutfak aletinin türünü kodla okur; model ulaşılamasa da doğru ürün aranır. */
+export function turOf(wish: string): Offer["tur"] {
+  const t = wish.toLocaleLowerCase("tr");
+  if (/tost/.test(t)) return "tost makinesi";
+  if (/fritöz|air ?fryer/.test(t)) return "fritöz";
+  if (/kahve makine/.test(t)) return "kahve makinesi";
+  if (/blender/.test(t)) return "blender";
+  if (/mutfak robot/.test(t)) return "robot";
+  return undefined;
+}
+
 /** Cümleden kategoriyi kodla çıkarır. */
 export function categoryOf(wish: string): Category | undefined {
   const t = wish.toLocaleLowerCase("tr");
-  if (/mutfak|fritöz|airfryer|air fryer|blender|kahve makinesi/.test(t)) return "mutfak";
+  if (/mutfak/.test(t) || turOf(wish)) return "mutfak";
   if (/kulaklık/.test(t)) return "kulaklik";
   if (/telefon/.test(t)) return "telefon";
   if (/bisiklet/.test(t)) return "bisiklet";
@@ -331,17 +381,32 @@ export function amountOf(wish: string): number | undefined {
   return tlAmount >= 100 && tlAmount <= 200_000 ? tlAmount * 100 : undefined;
 }
 
-export function createPot(state: State, wish: string, criteria: Criteria = {}): Pot {
+/** Bütçe yazılmadıysa katalogdaki fiyat aralığını gösterip sorar; pot açmaz. */
+export function taslakCikar(state: State, wish: string): Taslak {
   const category = categoryOf(wish);
-  if (!category) throw new Error("Bunu henüz alamıyorum. Katalogda uçuş, kulaklık, telefon, mutfak aleti, bisiklet ve üyelik var.");
+  if (!category) return { wish };
+  const tur = turOf(wish);
+  const fiyat = CATALOG.filter((o) => o.category === category && (!tur || o.tur === tur)).map((o) => currentPrice(state, o.id)).sort((a, b) => a - b);
+  const yuvarla = (n: number) => Math.ceil((n * 1.1) / 50_000) * 50_000;
+  const oneriler = [...new Set([fiyat[0], fiyat[Math.floor(fiyat.length / 2)], fiyat.at(-1)!].map(yuvarla))];
+  return { wish, ad: tur ? TUR_AD[tur] : LABEL[category][0], enAz: fiyat[0], enCok: fiyat.at(-1), oneriler };
+}
+
+export function createPot(state: State, wish: string, istenen: Criteria = {}, butce = amountOf(wish)): Pot {
+  const category = categoryOf(wish);
+  if (!category) throw new Error("Bu ürün demo kataloğunda yok.");
+  if (!butce || butce < 10_000 || butce > 20_000_000) throw new Error("Bütçe 100 TL ile 200.000 TL arasında olmalı.");
   if (state.pots.length >= 6) throw new Error("Demoda en fazla 6 pot açılabilir.");
-  const prices = CATALOG.filter((o) => o.category === category).map((o) => o.base).sort((a, b) => a - b);
-  const target = amountOf(wish) ?? prices[Math.floor(prices.length / 2)];
+  const target = butce;
+  const tur = turOf(wish);
+  const criteria: Criteria = tur ? { ...istenen, tur } : istenen;
   const [label, icon] = LABEL[category];
-  const name = category === "ucus" && criteria.destination ? `${criteria.destination} tatili` : label;
+  const name = category === "ucus" && criteria.destination ? `${criteria.destination} tatili` : criteria.tur ? TUR_AD[criteria.tur] ?? label : label;
   const n = state.pots.filter((p) => p.custom).length + 1;
+  let sira = n;
+  while (state.pots.some((p) => p.id === `yeni${sira}`)) sira++;
   const pot: Pot = {
-    id: `yeni${state.month}-${n}-${state.pots.length}`,
+    id: `yeni${sira}`,
     name: state.pots.some((p) => p.name === name) ? `${name} ${n + 1}` : name,
     icon, category, target, limit: target, until: Math.min(11, state.month + 6), balance: 0, monthly: Math.ceil(target / 800) * 100, percent: 2,
     wish, criteria, custom: true, scanned: 0, dropped: {},
@@ -362,23 +427,63 @@ export function removePot(state: State, potId: string) {
   state.flash = { tone: "tamam", text: `${pot.name} potu kapatıldı.` };
 }
 
-/** Otomatik turun adımları; her biri gerçek kurallardan geçer. */
-export const TOUR = 8;
-export function tourStep(state: State, step: number): State {
-  if (step === 0) {
-    const s = blankState();
-    addSample(s, "tatil");
-    addSample(s, "kulaklik");
-    return s;
-  }
+/** Rehberli gezintinin adımları; her biri gerçek kurallardan geçer. */
+export const TOUR = 9;
+
+function turKur(): State {
+  const s = blankState();
+  addSample(s, "tatil");
+  addSample(s, "kulaklik");
+  s.flash = undefined;
+  return s;
+}
+
+function turUygula(state: State, step: number) {
   state.flash = undefined;
   const tatil = potById(state, "tatil");
-  if (step === 1 || step === 2) advance(state);
-  if (step === 3) raisePrice(state, "tatil");
-  if (step === 4 || step === 5) pay(state, "tatil", tatil.pick!, tatil.seen!);
-  if (step === 6) settle(state, "tatil", "IADE");
-  if (step === 7) pay(state, "tatil", tatil.pick!, tatil.seen!, "kulaklik");
-  return state;
+  if (step === 1 || step === 3) advance(state);
+  if (step === 2) aileKatki(state, "tatil", "Anne", 50_000);
+  if (step === 4) raisePrice(state, "tatil");
+  if (step === 5 || step === 6) pay(state, "tatil", tatil.pick!, tatil.seen!);
+  if (step === 7) settle(state, "tatil", "IADE");
+  if (step === 8) pay(state, "tatil", tatil.pick!, tatil.seen!, "kulaklik");
+}
+
+/** Adımın anlattığı şey gerçekten oldu mu? */
+function turTutarli(state: State, step: number): boolean {
+  const t = potById(state, "tatil");
+  if (step === 6) return t.payment?.status === "ODENDI";
+  if (t.payment) return false;
+  if (step === 1) return state.month >= 1;
+  if (step === 2) return Boolean(t.ortak?.length);
+  if (!t.pick || t.seen === undefined) return false;
+  const price = currentPrice(state, t.pick);
+  if (step === 3) return t.balance >= t.seen + 25_000;
+  if (step === 4) return price > t.seen && t.balance >= price;
+  if (step === 5) return state.flash?.tone === "sor" && t.balance >= t.seen;
+  if (step === 8) return state.flash?.tone === "red";
+  return true;
+}
+
+/**
+ * Kullanıcı gezinti sırasında serbestçe dolaşabilir (ay ilerletir, kendisi öder, iade eder).
+ * Adım bu yüzden anlatıldığı gibi gerçekleşmezse örnek potlar o adıma kadar yeniden oynatılır;
+ * kullanıcının açtığı potlar korunur.
+ */
+export function tourStep(state: State, step: number): State {
+  if (step === 0) return turKur();
+  const ozel = structuredClone(state.pots.filter((p) => p.custom));
+  try {
+    turUygula(state, step);
+    if (turTutarli(state, step)) return state;
+  } catch { /* aşağıda yeniden kurulur */ }
+  const s = turKur();
+  for (let i = 1; i <= step; i++) turUygula(s, i);
+  s.pots.push(...ozel);
+  s.onerilerGizli = state.onerilerGizli;
+  s.kisisellestir = state.kisisellestir;
+  s.olay = state.olay;
+  return s;
 }
 
 /** Siteye ilk girişte pot yoktur; kullanıcı kendisi kurar veya örnekleri yükler. */
@@ -416,7 +521,7 @@ export function initialState(): State {
   const state: State = {
     month: 0, spends: [], logs: [], overrides: {},
     pots: [
-      pot({ id: "tatil", name: "Kapadokya tatili", icon: "🎈", category: "ucus", target: 600_000, balance: 180_000, monthly: 60_000, percent: 5, limit: 500_000, until: 5,
+      pot({ id: "tatil", name: "Kapadokya tatili", icon: "🎈", category: "ucus", target: 600_000, balance: 180_000, monthly: 60_000, percent: 5, tiers: [{ upTo: 10_000, percent: 20 }, { upTo: 50_000, percent: 10 }, { upTo: null, percent: 5 }], limit: 500_000, until: 5,
         wish: "Haziranın üçüncü haftasında Kapadokya'ya gideyim, sabah uçuşu olsun, iade edilebilsin.",
         criteria: { destination: "Kapadokya", dateFrom: "2027-06-21", dateTo: "2027-06-27", morningOnly: true, refundableOnly: true } }),
       pot({ id: "kulaklik", name: "Kulaklık", icon: "🎧", category: "kulaklik", target: 450_000, balance: 90_000, monthly: 40_000, percent: 3, limit: 450_000, until: 7,
@@ -429,4 +534,46 @@ export function initialState(): State {
   };
   for (const p of state.pots) scan(state, p);
   return state;
+}
+
+/** Ajanın sağladığı tasarruf: ödenen tutar ile son 6 ayın en yüksek fiyatı arasındaki fark. Kâr değil, ödenmeyen paradır. */
+export function tasarruf(state: State): { toplam: number; referans: number; adet: number; yuzde: number } {
+  let toplam = 0, referans = 0, adet = 0;
+  for (const pot of state.pots) {
+    if (!pot.payment) continue;
+    const ref = Math.max(...history(state, pot.payment.offerId).map((p) => p.price));
+    toplam += Math.max(0, ref - pot.payment.amount);
+    referans += Math.max(ref, pot.payment.amount);
+    adet += 1;
+  }
+  return { toplam, referans, adet, yuzde: referans ? Math.round((toplam / referans) * 100) : 0 };
+}
+
+/**
+ * "Almamalısın" uyarısı: kural tabanlıdır. Fiyat son 6 ayın en düşüğünün belirgin üstündeyse
+ * beklemeyi önerir. Karar yine kullanıcınındır; uyarı ödemeyi engellemez.
+ */
+export function bekle(state: State, pot: Pot): string | null {
+  if (!pot.pick || pot.payment) return null;
+  const fiyatlar = history(state, pot.pick).map((p) => p.price);
+  const simdi = fiyatlar.at(-1)!;
+  const dusuk = Math.min(...fiyatlar);
+  const fark = Math.round((simdi / dusuk - 1) * 100);
+  if (fark < 8) return null;
+  return `Fiyat son 6 ayın en düşüğünden %${fark} yüksek (${tl(dusuk)}). Biraz beklersen düşebilir; yine de karar senin.`;
+}
+
+export const AILE = ["Anne", "Baba", "Eş"] as const;
+
+/** Ortak pota Paycell transferiyle para gelir (demoda temsilî). */
+export function aileKatki(state: State, potId: string, uye: string, tutar: number) {
+  const pot = potById(state, potId);
+  if (!AILE.includes(uye as (typeof AILE)[number])) throw new Error("Bilinmeyen üye.");
+  if (pot.payment) throw new Error("Bu pot tamamlandı.");
+  if (!Number.isInteger(tutar) || tutar < 10_000 || tutar > 500_000) throw new Error("Transfer 100 TL ile 5.000 TL arasında olmalı.");
+  pot.ortak = [...(pot.ortak ?? []), { uye, tutar, ay: state.month }];
+  pot.balance += tutar;
+  log(state, pot.name, "Birikim", `${uye} ${tl(tutar)} gönderdi`, undefined, ["Paycell para transferi (demoda temsilî).", "Para yalnızca bu potun bakiyesine eklendi."]);
+  scan(state, pot);
+  state.flash = { tone: "tamam", text: `${uye} ${pot.name} potuna ${tl(tutar)} gönderdi.` };
 }

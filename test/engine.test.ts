@@ -104,8 +104,8 @@ test("otomatik tur: eski fiyat durur, ödeme yapılır, iade döner, sınır eng
   for (let i = 0; i < TOUR; i++) {
     s = tourStep(s, i);
     kararlar.push(s.logs.find((l) => l.decision)?.decision);
-    if (i === 4) assert.equal(s.flash?.tone, "sor");
-    if (i === 5) assert.equal(tatil(s).payment?.status, "ODENDI");
+    if (i === 5) assert.equal(s.flash?.tone, "sor");
+    if (i === 6) assert.equal(tatil(s).payment?.status, "ODENDI");
   }
   assert.equal(tatil(s).payment, undefined);
   assert.equal(kararlar.at(-1), "RED");
@@ -176,23 +176,115 @@ test("alışkanlık: harcama tarzı çıkar, hassas harcama kullanılmaz ve kapa
   assert.ok(acikTolerans !== undefined);
 });
 
-test("pot önerisi: harcamadan çıkar, kapatılınca kaybolur, hassas harcamadan üretilmez", async () => {
+test("pot önerisi: harcamaya dayanır, kapatılabilir, zaten olan potu önermez", async () => {
   const { oneriler } = await import("../src/domain/habits.ts");
   const s = initialState();
   assert.equal(oneriler(s).length, 0);
   for (let i = 0; i < 3; i++) advance(s);
-  const liste = oneriler(s);
-  assert.ok(liste.some((o) => o.id === "bisiklet"));
-  const olay = liste.find((o) => o.id === "evlilik");
-  assert.ok(olay?.soru, "yaşam olayı kendiliğinden değil, soru olarak gelir");
-  assert.ok(liste.filter((o) => !o.soru).every((o) => !/düğün|nişan|evlilik|takı|kuyumcu/i.test(o.baslik + o.neden)));
-  const once = s.pots.length;
-  for (const p of olay.potlar) createPot(s, p.wish, p.criteria);
-  assert.equal(s.pots.length, once + 2);
-  assert.ok(s.pots.some((p) => p.category === "mutfak"));
+  const soru = oneriler(s)[0];
+  assert.ok(soru.soru && !soru.pot, "yaşam olayı varsayılmaz, sorulur ve pot açmaz");
+  assert.ok(s.gecmis!.some((h) => h.shop === soru.shop), "dayandığı harcama listede var");
+  assert.ok(oneriler(s).filter((o) => !o.soru).every((o) => !/düğün|nişan|evlilik|balayı/i.test(o.baslik + o.neden)));
+
+  s.olay = "evlilik";
+  createPot(s, "Mutfak robotu, 7.000 TL");
+  assert.ok(oneriler(s).every((o) => o.id !== "robot"), "mutfak robotu potu varken yeniden önerilmez");
+  const ilk = oneriler(s).map((o) => o.id);
+  createPot(s, oneriler(s)[0].pot!.wish, oneriler(s)[0].pot!.criteria);
+  assert.notDeepEqual(oneriler(s).map((o) => o.id), ilk, "pot açılınca sıradaki öneri gelir");
+
+  s.olay = undefined;
+  s.onerilerGizli = ["evlilik"];
+  assert.ok(!oneriler(s).some((o) => o.id === "evlilik"));
   s.kisisellestir = false;
   assert.equal(oneriler(s).length, 0);
-  s.kisisellestir = undefined;
-  s.onerilerGizli = ["bisiklet"];
-  assert.ok(!oneriler(s).some((o) => o.id === "bisiklet"));
+});
+
+test("bütçe söylenmezse pot açılmaz, sorulur; katalogda olmayan ürün açıkça söylenir", async () => {
+  const { taslakCikar } = await import("../src/domain/engine.ts");
+  const s = blankState();
+  assert.throws(() => createPot(s, "Mutfak robotu"), /Bütçe/);
+  const t = taslakCikar(s, "mutfak robotu");
+  assert.equal(t.ad, "Mutfak robotu");
+  assert.ok(t.oneriler!.every((n) => n >= t.enAz!));
+  assert.equal(taslakCikar(s, "çamaşır askısı").ad, undefined);
+  const tost = createPot(s, "tost makinesi", {}, 300_000);
+  assert.equal(tost.name, "Tost makinesi");
+  assert.ok(tost.pick && candidates(s, tost).every((o) => o.tur === "tost makinesi"));
+});
+
+test("pot kapatılıp yenisi açılınca kimlikler çakışmaz", () => {
+  const s = blankState();
+  const a = createPot(s, "Telefon, 15.000 TL");
+  createPot(s, "Bisiklet, 9.000 TL");
+  removePot(s, a.id);
+  createPot(s, "Tost makinesi, 3.000 TL");
+  assert.equal(new Set(s.pots.map((p) => p.id)).size, s.pots.length);
+});
+
+test("gezinti, kullanıcı arada ne yaparsa yapsın çökmez ve özel potu korur", () => {
+  const karistir: ((s: State) => void)[] = [
+    (s) => { if (s.month < 11) advance(s); },
+    (s) => { for (let i = 0; i < 8 && s.month < 11; i++) advance(s); },
+    (s) => { const p = tatil(s); if (p.pick) pay(s, "tatil", p.pick, p.seen!); },
+    (s) => { if (tatil(s).payment?.status === "ODENDI") settle(s, "tatil", "IADE"); },
+    (s) => { if (tatil(s).payment?.status === "ODENDI") settle(s, "tatil", "TESLIM"); },
+    (s) => { if (tatil(s).pick) raisePrice(s, "tatil"); },
+    (s) => { s.pots = s.pots.filter((p) => p.id !== "tatil"); },
+  ];
+  for (const boz of karistir) {
+    for (let nerede = 0; nerede < TOUR - 1; nerede++) {
+      let s = tourStep(blankState(), 0);
+      createPot(s, "Tost makinesi, 3.000 TL");
+      for (let i = 1; i < TOUR; i++) {
+        if (i - 1 === nerede) boz(s);
+        s = tourStep(s, i);
+        assert.ok(s.pots.some((p) => p.name === "Tost makinesi"));
+        if (i === 6) assert.equal(tatil(s).payment?.status, "ODENDI");
+      }
+      assert.equal(s.flash?.tone, "red");
+    }
+  }
+});
+
+test("birikim oranı harcama aralığına göre çalışır: 100 TL harcamada %10 → 10 TL", async () => {
+  const { tierSaving, VARSAYILAN_ORANLAR } = await import("../src/domain/savings.ts");
+  assert.equal(tierSaving(10_000, VARSAYILAN_ORANLAR), 1_000);
+  assert.equal(tierSaving(30_000, VARSAYILAN_ORANLAR), 1_500);
+  assert.equal(tierSaving(200_000, VARSAYILAN_ORANLAR), 4_000);
+});
+
+test("tasarruf: ödenen fiyat son 6 ayın en yükseğinden düşükse fark tasarruftur", async () => {
+  const { tasarruf } = await import("../src/domain/engine.ts");
+  const s = initialState();
+  assert.equal(tasarruf(s).adet, 0);
+  for (let i = 0; i < 3; i++) advance(s);
+  const pot = s.pots.find((p) => p.id === "tatil")!;
+  pay(s, pot.id, pot.pick!, pot.seen!);
+  const t = tasarruf(s);
+  assert.equal(t.adet, 1);
+  assert.ok(t.toplam >= 0 && t.yuzde >= 0);
+});
+
+test("birikim yöntemi seçilebilir: küsurat modu yukarı yuvarlar, oran modu aralığa bakar", async () => {
+  const { potaGiden } = await import("../src/domain/engine.ts");
+  const s = initialState();
+  const pot = s.pots[1];
+  assert.equal(potaGiden(pot, 10_000), 1_000, "oran: 100 TL → %10");
+  pot.mode = "kusurat";
+  assert.equal(potaGiden(pot, 9_650), 350, "küsurat: 96,50 → 100 TL, fark 3,50");
+});
+
+test("ortak pot: aile transferi yalnızca o potun bakiyesine eklenir; uyarı kural tabanlı", async () => {
+  const { aileKatki, bekle } = await import("../src/domain/engine.ts");
+  const s = initialState();
+  const pot = s.pots[0];
+  const once = pot.balance, diger = s.pots[1].balance;
+  aileKatki(s, pot.id, "Anne", 50_000);
+  assert.equal(pot.balance, once + 50_000);
+  assert.equal(s.pots[1].balance, diger);
+  assert.equal(pot.ortak?.length, 1);
+  assert.throws(() => aileKatki(s, pot.id, "Yabancı", 50_000));
+  assert.throws(() => aileKatki(s, pot.id, "Baba", 1));
+  assert.ok(bekle(s, pot) === null || typeof bekle(s, pot) === "string");
 });

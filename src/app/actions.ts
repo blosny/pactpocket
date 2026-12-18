@@ -3,8 +3,8 @@
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import {
-  addSample, addSamples, advance, amountOf, blankState, categoryOf, createPot, currentPrice, initialState, log, pay, potById, raisePrice, removePot, scan, settle,
-  tourStep, TOUR, type Criteria, type State,
+  addSample, advance, aileKatki as aileKatkisi, amountOf, blankState, categoryOf, createPot, currentPrice, log, pay, potById, raisePrice, removePot, scan, settle,
+  taslakCikar, tourStep, TOUR, type Criteria, type State,
 } from "../domain/engine.ts";
 import { monthName } from "../domain/engine.ts";
 import { oneriler } from "../domain/habits.ts";
@@ -12,6 +12,7 @@ import { tl, toKurus } from "../domain/money.ts";
 import { hasKey, parseWish } from "../server/gemini.ts";
 import { enrich, load, save } from "../server/store.ts";
 import { visitorId } from "../server/visitor.ts";
+import { ADIMLAR } from "./gezinti.ts";
 
 const text = (form: FormData, key: string) => String(form.get(key) ?? "");
 
@@ -19,6 +20,7 @@ async function apply(change: (state: State) => unknown, askModel = false) {
   const id = await visitorId();
   const state = load(id);
   state.flash = undefined;
+  state.taslak = undefined;
   try {
     await change(state);
     if (askModel) await enrich(state);
@@ -50,17 +52,23 @@ export async function potAc(form: FormData) {
   await apply(async (s) => {
     const wish = text(form, "wish").trim().slice(0, 300);
     const category = categoryOf(wish);
+    const yazilan = text(form, "butce").trim();
+    const butce = yazilan ? toKurus(yazilan) : amountOf(wish);
+    // Ürün katalogda yoksa veya bütçe söylenmediyse pot açılmaz; ekranda sorulur.
+    if (!category || !butce) {
+      s.taslak = taslakCikar(s, wish);
+      return;
+    }
     let criteria: Criteria = {};
     let warning = "";
-    if (category && hasKey()) {
+    if (hasKey()) {
       try {
         criteria = await parseWish({ category }, wish);
       } catch (error) {
-        warning = `Gemini'ye ulaşılamadı; pot yalnızca kategori ve bütçeyle açıldı. ${(error as Error).message}`;
+        warning = `Gemini'ye ulaşılamadı; pot yalnızca ürün ve bütçeyle açıldı. ${(error as Error).message}`;
       }
     }
-    const pot = createPot(s, wish, criteria);
-    if (!amountOf(wish)) log(s, pot.name, "Kural motoru", "Cümlede tutar yoktu; hedef katalogdaki orta fiyata ayarlandı.");
+    createPot(s, wish, criteria, butce);
     if (warning) s.flash = { tone: "sor", text: warning };
   }, true);
 }
@@ -118,19 +126,22 @@ export async function yetkiUzat(form: FormData) {
   }, true);
 }
 
-/** Otomatik turun tek adımı. */
-export async function turAdimi(step: number) {
+/** Rehberli gezintinin tek adımı. Adım adreste durur; sayfa yenilense de gezinti kaldığı yerden sürer. */
+export async function turAdimi(form: FormData) {
+  const step = Number(text(form, "adim"));
   if (!Number.isInteger(step) || step < 0 || step >= TOUR) return;
   const id = await visitorId();
   const state = tourStep(load(id), step);
-  if (step === 2) {
+  state.taslak = undefined;
+  if (step === 3) {
     await enrich(state);
-    // Turda fiyat 250 TL artacak; model potun karşılayamayacağı birini seçtiyse kural tabanlı seçime dön.
+    // Gezintide fiyat 250 TL artacak; model potun karşılayamayacağı birini seçtiyse kural tabanlı seçime dön.
     const tatil = potById(state, "tatil");
     if ((tatil.seen ?? 0) + 25_000 > tatil.balance) scan(state, tatil);
   }
   save(id, state);
   revalidatePath("/", "layout");
+  redirect(ADIMLAR[step].url);
 }
 
 /** Sınır denemeleri: ikisi de kural motorunda durur. */
@@ -158,13 +169,45 @@ export async function kisisellestir() {
 export async function oneriAc(form: FormData) {
   await apply((s) => {
     const o = oneriler(s).find((x) => x.id === text(form, "id"));
-    if (!o) throw new Error("Bu öneri artık geçerli değil.");
-    for (const p of o.potlar) createPot(s, p.wish, p.criteria);
+    if (!o?.pot) throw new Error("Bu öneri artık geçerli değil.");
+    createPot(s, o.pot.wish, o.pot.criteria);
   }, true);
+}
+
+/** Yaşam olayı sorusuna "evet". Yalnızca önerileri değiştirir; pot açmaz. */
+export async function oneriEvet() {
+  await apply((s) => {
+    s.olay = "evlilik";
+    s.flash = { tone: "tamam", text: "Tamam. Önerileri buna göre değiştirdim; istediğini sen açarsın." };
+  });
 }
 
 export async function oneriGizle(form: FormData) {
   await apply((s) => {
     s.onerilerGizli = [...(s.onerilerGizli ?? []), text(form, "id")];
   });
+}
+
+/** Birikim oranını harcama aralıklarına göre belirler. */
+export async function oranDegistir(form: FormData) {
+  await apply((s) => {
+    const pot = potById(s, text(form, "potId"));
+    const oran = (k: string) => {
+      const n = Number(text(form, k).replace(",", "."));
+      if (!Number.isFinite(n) || n < 0 || n > 50) throw new Error("Oran 0 ile 50 arasında olmalı.");
+      return n;
+    };
+    pot.mode = text(form, "mode") === "kusurat" ? "kusurat" : "oran";
+    pot.tiers = [
+      { upTo: 10_000, percent: oran("p1") },
+      { upTo: 50_000, percent: oran("p2") },
+      { upTo: null, percent: oran("p3") },
+    ];
+    log(s, pot.name, "Kullanıcı", `${pot.name} birikim yöntemi güncellendi`, undefined, [pot.mode === "kusurat" ? "Küsurat yukarı yuvarlanır, fark potuna gider." : `0–100 TL %${pot.tiers[0].percent}, 100–500 TL %${pot.tiers[1].percent}, üstü %${pot.tiers[2].percent}.`]);
+    s.flash = { tone: "tamam", text: "Birikim yöntemi güncellendi." };
+  });
+}
+
+export async function aileKatki(form: FormData) {
+  await apply((s) => aileKatkisi(s, text(form, "potId"), text(form, "uye"), toKurus(text(form, "tutar"))));
 }

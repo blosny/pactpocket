@@ -4,7 +4,7 @@ export const metadata = { title: "Gizlilik ve KVKK notu · PactPocket" };
 
 export default function Gizlilik() {
   return (
-    <>
+    <main>
       <div className="sayfa">
         <Link href="/" className="geri">‹ Demoya dön</Link>
         <h1>Gizlilik ve KVKK notu</h1>
@@ -23,13 +23,13 @@ export default function Gizlilik() {
         </div>
         <div>
           <h2>Harcama analizi</h2>
-          <p>Ajanın harcama tarzına bakması isteğe bağlıdır ve istediğin an kapatabilirsin. Demoda yalnızca temsilî harcamalar kullanılır; analiz kural tabanlıdır, harcama verisi yapay zekâ servisine gönderilmez. Sağlık harcamasından hiçbir çıkarım yapılmaz. Takı gibi bir harcamadan ise kendiliğinden yaşam olayı varsayılmaz; yalnızca sana soru sorulur, evet dersen öneri yapılır, hayır dersen bir daha sorulmaz.</p>
+          <p>Ajanın harcama tarzına bakması isteğe bağlıdır ve istediğin an kapatabilirsin. Demoda yalnızca temsilî harcamalar kullanılır; analiz kural tabanlıdır, harcama verisi yapay zekâ servisine gönderilmez. Sağlık harcamasından hiçbir çıkarım yapılmaz. Takı gibi bir harcamadan ise kendiliğinden yaşam olayı varsayılmaz; yalnızca sana soru sorulur, evet dersen öneriler buna göre değişir, hayır dersen bir daha sorulmaz.</p>
         </div>
         <div>
           <h2>Sorun olursa</h2>
           <p>Verini silmek için üst menüdeki "Baştan başla"ya bas. Başka bir talebin varsa proje sahibine ulaş.</p>
         </div>
       </div>
-    </>
+    </main>
   );
 }

@@ -8,20 +8,22 @@ PactPocket, Paycell içinde çalışacak şekilde tasarlanan bir özelliğin web
 
 ![Açılış ekranı](docs/giris.png)
 
-Site pot olmadan açılır. Telefon çerçevesindeki ilk ekran üç yol sunar: yanındaki rehberle adım adım gezinti ("İleri" ile kendi hızında), örnek pot veya cümleyle kendi pot.
+Site pot olmadan açılır ve üç yol sunar: rehberle 9 adımlık gezinti ("İleri" ile kendi hızında), örnek pot veya cümleyle kendi pot. Gezinti sırasında serbestçe dolaşılabilir; adımlar kaldığı yerden sürer.
 
 ![Pot detayı ve ajan seçimi](docs/ana-sayfa.png)
 
-Her pot kendi sayfasında ajanın "11 seçeneğe baktı, 8'ini eledi, 3'ü kaldı" özetini, seçimini ve gerekçesini gösterir. Ajanın ne yaptığı ve kural motorunun kararları **Ajan günlüğü** sekmesindedir.
+Her pot kendi sayfasında ajanın seçimini, gerekçesini, **kalan seçenekleri yan yana** ve elenenlerin nedenini gösterir. Sağda ailenin katkıları ve fiyat geçmişi durur. Ajanın ne yaptığı ve kural motorunun kararları **Ajan günlüğü** sekmesindedir.
 
 ## Demo akışı
 
-Yandaki rehber nerede olduğunu ve sıradaki hareketi söyler: **Pot kur → Biriksin → Onayla → Teslim**.
+Üstteki rehber sıradaki hareketi söyler: **Pot kur → Biriksin → Onayla → Teslim**.
 
-1. **Pot kur:** rehberli gezintiyi başlat, örnek potu yükle veya "Yazın disk frenli bir bisiklet almak istiyorum, 9.000 TL" gibi bir cümle yaz. Katalogda uçuş, kulaklık, telefon, mutfak aleti, bisiklet ve üyelik var (anlaşmalı satıcılar ve fiyatlar temsilidir).
-2. **Biriksin:** "1 ay ilerlet" ile harcamalar gelir, küsurat ve yüzdeler potlara dolar; ajanlar fiyatı yeniden tarar ve fiyat düşerse akışa bildirim düşer.
+1. **Pot kur:** rehberli gezintiyi başlat, örnek potu yükle veya "Yazın disk frenli bir bisiklet almak istiyorum, 9.000 TL" gibi bir cümle yaz. Katalogda uçuş, kulaklık, telefon, mutfak aleti, bisiklet ve üyelik var (anlaşmalı satıcılar ve fiyatlar temsilidir). Bütçe yazılmazsa sistem kendisi belirlemez, katalogdaki aralığı gösterip sorar; katalogda olmayan ürün açıkça söylenir.
+2. **Biriksin:** "1 ay ilerlet" ile harcamalar gelir, harcamanın düştüğü tutar aralığına göre belirlediğin oran (örn. 0–100 TL %10) potlara dolar; ajanlar fiyatı yeniden tarar ve fiyat düşerse akışa bildirim düşer.
 3. **Onayla:** pot yetince ajan gerekçesiyle öneri sunar. "Fiyatı artır" dedikten sonra onaylarsan para çekilmez, yeni fiyatla tekrar sorulur.
 4. **Teslim:** geldi onayı veya iade; iade parayı aynı pota döndürür.
+
+**Birikim yöntemi (pot başına seçilir):** harcamanın düştüğü aralığa göre oran (örn. 0–100 TL %10) ya da küsuratı yukarı yuvarlama. **Ortak pot:** aile veya arkadaşlar Paycell transferiyle pota para gönderir (demoda temsilî). **"Şimdi almamanı öneririm":** fiyat son 6 ayın en düşüğünün belirgin üstündeyse ajan beklemeyi önerir; karar yine kullanıcıdadır. **Tasarruf göstergesi:** ödenen fiyat ile son 6 ayın en yüksek fiyatı arasındaki fark (kâr değil, ödenmeyen para).
 
 Her ajana tutar sınırının yanında **yetki süresi** de verilir; süre dolunca ajan aramayı bırakır, ödeme reddedilir ve kullanıcı "Yetkiyi 3 ay uzat" der.
 
@@ -29,7 +31,7 @@ Ajan günlüğündeki "Kuralları dene" bölümü başka potun parasıyla ve sı
 
 ![Harcamalarına göre öneri ve analiz](docs/oneri.png)
 
-**Harcama analizi (isteğe bağlı, kapatılabilir):** kural tabanlı bir "tarzın" kartı ve harcamalara göre pot önerileri çıkar (ulaşım harcaması → bisiklet potu gibi). Kuyumcu harcaması gibi özel hayata işaret edebilecek bir kalem görürse varsayım yapmaz, **soru sorar**: "Bir hazırlık içinde misin?" Evet dersen balayı tatili ve mutfak robotu potları önerir; hayır dersen bir daha sormaz. Sağlık harcamalarından hiçbir çıkarım yapılmaz. Analiz yalnızca kuralla çalışır; harcama verisi yapay zekâ servisine gönderilmez.
+**Harcama analizi (isteğe bağlı, kapatılabilir):** harcamalara göre pot önerileri çıkar (yemek siparişi → hava fritözü potu gibi) ve öneriye yol açan satır harcama listesinde işaretlenir. Zaten potu olan ürün önerilmez. Kuyumcu harcaması gibi özel hayata işaret edebilecek bir kalem görürse varsayım yapmaz, **soru sorar**: "Evlilik hazırlığın mı var?" Evet dersen öneriler buna göre değişir (balayı, ev eşyası), potu yine kullanıcı açar; hayır dersen bir daha sormaz. Sağlık harcamalarından hiçbir çıkarım yapılmaz. Analiz yalnızca kuralla çalışır; harcama verisi yapay zekâ servisine gönderilmez.
 
 ![Sınır aşımı engellenir](docs/engel.png)
 
@@ -37,7 +39,7 @@ Ajan günlüğündeki "Kuralları dene" bölümü başka potun parasıyla ve sı
 
 ```mermaid
 flowchart LR
-    A[Harcama] -->|küsurat ve yüzde| B[Hedef potu]
+    A[Harcama] -->|aralığa göre oran| B[Hedef potu]
     B --> C[Potun ajanı tarar ve izler]
     C --> D{Pot yetiyor mu?}
     D -->|Hayır| C
@@ -88,6 +90,7 @@ Modele yalnızca pottaki istek cümlesi ve temsili katalog gider; bakiye, ad vey
 
 ## Her karar kayıt altında
 
+Ajan günlüğü kayıtları aya göre gruplar ve türüne göre ayırır: ajan, para, güvenlik, kullanıcı.
 
 ## Mimari
 
