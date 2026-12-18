@@ -42,7 +42,7 @@ function PotFormu() {
         <input id="wish" name="wish" required maxLength={300} placeholder="Yazın disk frenli bir bisiklet almak istiyorum, 8.000 TL" />
         <Gonder className="birincil" bekleme="Ajan kuruluyor…">Pot aç</Gonder>
       </div>
-      <p className="soluk kucuk" style={{ marginTop: 6 }}>Katalogda uçuş, kulaklık, telefon, bisiklet ve üyelik var.</p>
+      <p className="soluk kucuk" style={{ marginTop: 6 }}>Katalogda uçuş, kulaklık, telefon, bisiklet ve üyelik var. Kişisel bilgi (ad, telefon, kart no vb.) yazma; yazdığın cümle yapay zekâ servisine gönderilir. <a href="/gizlilik">Gizlilik notu</a></p>
     </form>
   );
 }

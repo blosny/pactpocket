@@ -22,7 +22,7 @@ export default function Layout({ children }: { children: ReactNode }) {
           </nav>
         </header>
         <main>{children}</main>
-        <footer>Prototip: harcamalar, ödeme, firmalar ve fiyatlar temsilidir. Gerçek para hareketi yoktur.</footer>
+        <footer>Prototip: harcamalar, ödeme, firmalar ve fiyatlar temsilidir. Gerçek para hareketi yoktur. · <Link href="/gizlilik">Gizlilik ve KVKK notu</Link></footer>
       </body>
     </html>
   );

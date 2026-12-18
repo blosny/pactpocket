@@ -123,4 +123,13 @@ Yapay zekâ için (isteğe bağlı): `env.example` dosyasını `.env.local` adı
 | Gemini bağlantısı | Çalışıyor; gerçek anahtarla denendi |
 | Ödeme ve katalog | Sahte sağlayıcı, temsili ürünler |
 | Kullanıcı girişi | Yok; her ziyaretçiye çerezle ayrı demo durumu |
-| İnternette yayın | Henüz yok |
+| İnternette yayın | Vercel'de, ekip denemesi için (durum geçici) |
+| KVKK / gizlilik | Hesap ve kişisel veri istenmez; yalnızca rastgele kimlikli demo çerezi tutulur. Sitede `/gizlilik` sayfası ve form altında uyarı var |
+
+## Gizlilik ve KVKK
+
+- Hesap, e-posta, telefon veya kimlik bilgisi istenmez; demo verileri temsilidir.
+- Tarayıcıda yalnızca rastgele kimlikli `pp_demo` çerezi (30 gün) bulunur; reklam veya izleme için kullanılmaz. Demo durumu sunucuda bu kimlikle geçici tutulur, "Baştan başla" ile silinir.
+- Pot açarken yazılan cümle Google Gemini servisine gider. Ücretsiz katmanda Google bu veriyi ürün geliştirmede kullanabildiği için kullanıcıya kişisel bilgi yazmaması söylenir.
+- Yapay zekâ ödeme kararı vermez; karar kural motorundadır.
+- API anahtarı depoda yoktur; sunucu ortam değişkeninde tutulur.
