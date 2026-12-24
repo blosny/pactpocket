@@ -1,26 +1,28 @@
 import Link from "next/link";
 import type { ReactNode } from "react";
 import {
-  SAMPLES, TOUR, expired, forecast, history, monthName, offerById, reason, sinirDisiEnUcuz, bekle, tasarruf,
+  EN_COK_POT, SAMPLES, TOUR, doluMu, olcutler, expired, forecast, history, monthName, offerById, reason, sinirDisiEnUcuz, bekle, tasarruf,
   type Log, type Pot, type State,
 } from "../domain/engine.ts";
-import { oneriler, profil } from "../domain/habits.ts";
+import { evlilikPlani, oneriler, profil } from "../domain/habits.ts";
 import { tl } from "../domain/money.ts";
 import { hasKey, kotaDoldu } from "../server/gemini.ts";
 import { currentState } from "../server/visitor.ts";
 import {
-  baskaPot, fiyatArtir, iade, ilerlet, kisisellestir, onayla, oneriAc, oneriEvet, oneriGizle, ornekYukle, sifirla, sinirAsimi, teslim, turAdimi, yetkiUzat,
+  baskaPot, dugunAyi, fiyatArtir, iade, ilerlet, kisisellestir, onayla, oneriAc, oneriEvet, oneriGizle, oneriSifirla, ornekYukle, sifirla, sinirAsimi, teslim, turAdimi, yetkiUzat,
 } from "./actions.ts";
 import { Bildirim } from "./bildirim.tsx";
 import { FiyatGrafigi } from "./chart.tsx";
 import { ADIMLAR } from "./gezinti.ts";
-import { Gonder } from "./parts.tsx";
-import { Ayarlar, Birlikte, Kalanlar, PotFormu } from "./pot-parcalari.tsx";
+import { Gonder, IkiAdim } from "./parts.tsx";
+import { Ayarlar, Birlikte, Elenenler, Kalanlar, PotFormu } from "./pot-parcalari.tsx";
 
 export const dynamic = "force-dynamic";
 
 const ayAdi = (ay: number) => monthName(ay).split(" ")[0];
 const hazirMi = (p: Pot) => !p.payment && p.pick !== undefined && p.balance >= (p.seen ?? Infinity);
+/** Ödemesi yapılan pot tamamdır; harcanan para eksik birikim gibi görünmez. */
+const doluluk = (p: Pot) => (p.payment ? 100 : Math.min(100, Math.round((p.balance / p.target) * 100)));
 const TARZ_KISA = {
   tasarruflu: "Ajan seçim yaparken fiyata öncelik veriyor.",
   dengeli: "Ajan fiyat ile puanı dengeliyor.",
@@ -48,18 +50,19 @@ const IKON: Record<string, ReactNode> = {
   guven: <path d="M12 3l8 3v6c0 5-4 8-8 9-4-1-8-4-8-9V6z" />,
   sen: <><circle cx="12" cy="8" r="4" /><path d="M4 20c1-5 15-5 16 0" /></>,
   pot: <path d="M5 9h14v10H5zM8 9V6h8v3" />,
+  iade: <path d="M9 7L4 12l5 5M4 12h11a5 5 0 0 1 0 8" />,
   onay: <path d="M5 12l5 5 9-10" />,
 };
 const Ikon = ({ ad }: { ad: string }) => <svg className="ikon" viewBox="0 0 24 24" aria-hidden>{IKON[ad]}</svg>;
 
-function Halka({ oran }: { oran: number }) {
+function Halka({ oran, bitti }: { oran: number; bitti: boolean }) {
   const r = 22;
   const c = 2 * Math.PI * r;
   return (
-    <svg className="halka" viewBox="0 0 56 56" role="img" aria-label={`Hedefin yüzde ${oran} kadarı`}>
+    <svg className="halka" viewBox="0 0 56 56" role="img" aria-label={bitti ? "Ödemesi yapıldı" : `Hedefin yüzde ${oran} kadarı`}>
       <circle cx="28" cy="28" r={r} className="iz" />
       <circle cx="28" cy="28" r={r} className="dolu" strokeDasharray={`${(c * oran) / 100} ${c}`} transform="rotate(-90 28 28)" />
-      <text x="28" y="32" textAnchor="middle">%{oran}</text>
+      <text x="28" y="32" textAnchor="middle">{bitti ? "✓" : `%${oran}`}</text>
     </svg>
   );
 }
@@ -93,7 +96,7 @@ function Karsilama({ state }: { state: State }) {
 }
 
 /** Gezinti sürüyorsa anlatım ve "İleri"; değilse tek cümlelik yönlendirme. */
-function Rehber({ state, gezi }: { state: State; gezi: number | null }) {
+function Rehber({ state, gezi, acikPot }: { state: State; gezi: number | null; acikPot?: string }) {
   if (gezi !== null) {
     const son = gezi === TOUR - 1;
     return (
@@ -114,12 +117,14 @@ function Rehber({ state, gezi }: { state: State; gezi: number | null }) {
   return (
     <aside className="rehber" aria-label="Sıradaki adım">
       <p>
-        {yolda ? <>Ürün geldi mi? <Link href={adres(null, { pot: yolda.id })}>{yolda.name} potunda</Link> teslimi onayla ya da iade iste.</>
-          : hazir ? <><Link href={adres(null, { pot: hazir.id })}>{hazir.name} potu</Link> yetti. Ajanın seçimine bak, beğenirsen onayla.</>
+        {yolda ? (yolda.id === acikPot ? "Ödeme yapıldı. Her şey yolundaysa aşağıda onayla, değilse iade iste."
+          : <>Ödeme yapıldı. <Link href={adres(null, { pot: yolda.id })}>{yolda.name} potunda</Link> teslimi onayla ya da iade iste.</>)
+          : hazir ? (hazir.id === acikPot ? "Pottaki para seçilen ürüne yetiyor. Beğenirsen aşağıda onayla."
+            : <><Link href={adres(null, { pot: hazir.id })}>{hazir.name} potundaki</Link> para seçilen ürüne yetiyor. Bak, beğenirsen onayla.</>)
             : <>Harcadıkça potların dolar. “1 ay ilerlet” ile zamanı hızlandır.</>}
       </p>
       <form action={turAdimi}><input type="hidden" name="adim" value="0" /><Gonder className="metin" bekleme="Hazırlanıyor…">Rehberli gezintiyi başlat</Gonder></form>
-      <form action={sifirla}><Gonder className="metin" bekleme="Sıfırlanıyor…">Baştan başla</Gonder></form>
+      <form action={sifirla}><IkiAdim soru="Evet, hepsini sil">Baştan başla</IkiAdim></form>
     </aside>
   );
 }
@@ -131,17 +136,16 @@ function Kisiler({ pot }: { pot: Pot }) {
 }
 
 function PotKarti({ state, pot, gezi }: { state: State; pot: Pot; gezi: number | null }) {
-  const oran = Math.min(100, Math.round((pot.balance / pot.target) * 100));
   const d = durumu(state, pot);
   const secim = pot.payment?.offerId ?? pot.pick;
   return (
     <Link href={adres(gezi, { pot: pot.id })} className={`kart-pot ${hazirMi(pot) ? "hazir" : ""}`}>
-      <Halka oran={oran} />
+      <Halka oran={doluluk(pot)} bitti={Boolean(pot.payment)} />
       <div>
         <b>{pot.name}</b>
-        <span className="tutar-kucuk">{tl(pot.balance)} <i>/ {tl(pot.target)}</i></span>
+        <span className="tutar-kucuk">{tl(pot.balance)} <i>{pot.payment ? "potta kaldı" : `/ ${tl(pot.target)}`}</i></span>
         <span className="etiketler"><span className={`durum ${d.ton}`}>{d.metin === "Ajan izliyor" && <i className="nabiz" />}{d.metin}</span><Kisiler pot={pot} /></span>
-        {secim && <span className="secim">{offerById(secim).title}</span>}
+        {secim && <span className="secim">{offerById(secim).title}{hazirMi(pot) && ` · ${tl(pot.seen!)}`}</span>}
       </div>
     </Link>
   );
@@ -181,14 +185,57 @@ function Harcamalar({ state }: { state: State }) {
   );
 }
 
+/** Evlilik hazırlığı: bütün kalemler tek listede, açılanlar işaretli. Hiçbir pot kendiliğinden açılmaz. */
+function EvlilikListesi({ state }: { state: State }) {
+  const plan = evlilikPlani(state);
+  const kalan = plan.filter((x) => !x.acildi);
+  const yer = state.pots.length < EN_COK_POT;
+  return (
+    <div className="oneriler">
+      <div className="plan-ust">
+        <h3>Evlilik hazırlığı</h3>
+        <span>{plan.length - kalan.length}/{plan.length} pot açıldı</span>
+      </div>
+      {kalan.length > 0 && state.month < 11 && (
+        <form action={dugunAyi} className="dugun-ayi" key={state.olayAyi ?? "yok"}>
+          <label htmlFor="dugun">Düğün ne zaman?</label>
+          <select id="dugun" name="ay" defaultValue={state.olayAyi ?? ""}>
+            <option value="">Belli değil</option>
+            {Array.from({ length: 11 - state.month }, (_, k) => state.month + 1 + k).map((m) => <option key={m} value={m}>{monthName(m)}</option>)}
+          </select>
+          <Gonder bekleme="…">Hesapla</Gonder>
+        </form>
+      )}
+      <ul className="plan">
+        {plan.map((x) => (
+          <li key={x.id}>
+            <p><b>{x.baslik}</b>{x.acildi ? <span className="yesil">Potu açıldı</span> : <>{x.neden} <span className="plan-tutar">{tl(x.butce)} · ayda {tl(x.aylik)}</span></>}</p>
+            {!x.acildi && (
+              <div className="dugmeler">
+                {yer && <form action={oneriAc}><input type="hidden" name="id" value={x.id} /><Gonder bekleme="Açılıyor…" ad={`Pot aç: ${x.baslik}`}>Pot aç</Gonder></form>}
+                <form action={oneriGizle}><input type="hidden" name="id" value={x.id} /><Gonder className="metin" ad={`Listeden çıkar: ${x.baslik}`}>Çıkar</Gonder></form>
+              </div>
+            )}
+          </li>
+        ))}
+      </ul>
+      <p className="kucuk">{!kalan.length ? "Liste tamam. Başka bir kalem için aşağıya kendin yazabilirsin."
+        : !yer ? "Pot yeri kalmadı. Yenisi için bir potu kapat."
+          : <>Kalan {kalan.length} potu da açarsan ayda <b>{tl(kalan.reduce((t, x) => t + x.aylik, 0))}</b> daha aktarılır.</>}</p>
+    </div>
+  );
+}
+
 /** Harcamalardan çıkan öneriler; geniş ekranda harcama listesinin yanında durur. */
 function Oneriler({ state }: { state: State }) {
   if (!state.spends.length) return null;
   const acik = state.kisisellestir !== false;
-  const oneri = oneriler(state);
+  const evlilik = acik && state.olay === "evlilik";
+  const oneri = evlilik ? [] : oneriler(state);
   const p = profil(state);
   return (
     <section className="oneri-alani">
+      {evlilik && <EvlilikListesi state={state} />}
       {oneri.length > 0 && (
         <div className="oneriler">
           <h3>Harcamalarına göre öneri</h3>
@@ -197,8 +244,8 @@ function Oneriler({ state }: { state: State }) {
               <p><b>{o.baslik}</b>{o.neden}</p>
               <div className="dugmeler">
                 {o.soru
-                  ? <form action={oneriEvet}><Gonder className="birincil">Evet</Gonder></form>
-                  : <form action={oneriAc}><input type="hidden" name="id" value={o.id} /><Gonder className="birincil" bekleme="Açılıyor…">Pot aç</Gonder></form>}
+                  ? <form action={oneriEvet}><Gonder>Evet</Gonder></form>
+                  : <form action={oneriAc}><input type="hidden" name="id" value={o.id} /><Gonder bekleme="Açılıyor…" ad={`Pot aç: ${o.baslik}`}>Pot aç</Gonder></form>}
                 <form action={oneriGizle}><input type="hidden" name="id" value={o.id} /><Gonder className="metin">{o.soru ? "Hayır" : "İstemiyorum"}</Gonder></form>
               </div>
             </div>
@@ -207,8 +254,11 @@ function Oneriler({ state }: { state: State }) {
       )}
 
       <div className="tarz">
-        <p>{acik ? <><b>Harcama tarzın {p.tarz}.</b> {TARZ_KISA[p.tarz]} Eczane gibi sağlık harcamaları hiç kullanılmaz.</> : "Harcama analizi kapalı. Ajan harcamalarına bakmıyor, öneri de çıkmıyor."}</p>
-        <form action={kisisellestir}><Gonder className="metin" bekleme="…">{acik ? "Analizi kapat" : "Analizi aç"}</Gonder></form>
+        <p>{acik ? <><b>Harcama tarzın {p.tarz}.</b> {TARZ_KISA[p.tarz]} Eczane gibi sağlık harcamalarından öneri çıkarılmaz.</> : "Harcama analizi kapalı. Ajan harcamalarına bakmıyor, öneri de çıkmıyor."}</p>
+        <div className="dugmeler">
+          <form action={kisisellestir}><Gonder className="metin" bekleme="…">{acik ? "Analizi kapat" : "Analizi aç"}</Gonder></form>
+          {acik && (state.olay || state.onerilerGizli?.length) ? <form action={oneriSifirla}><Gonder className="metin" bekleme="…">Öneri kararlarımı geri al</Gonder></form> : null}
+        </div>
       </div>
     </section>
   );
@@ -239,7 +289,6 @@ function Potlarim({ state, gezi }: { state: State; gezi: number | null }) {
 }
 
 function PotDetay({ state, pot, gezi }: { state: State; pot: Pot; gezi: number | null }) {
-  const oran = Math.min(100, Math.round((pot.balance / pot.target) * 100));
   const offer = pot.pick ? offerById(pot.pick) : undefined;
   const paid = pot.payment ? offerById(pot.payment.offerId) : undefined;
   const hazir = hazirMi(pot);
@@ -253,11 +302,11 @@ function PotDetay({ state, pot, gezi }: { state: State; pot: Pot; gezi: number |
     <>
       <Link href={adres(gezi)} className="geri">‹ Potlarım</Link>
       <header className="detay-ust">
-        <Halka oran={oran} />
-        <div><h1>{pot.name}</h1><p className="soluk">“{pot.wish}”</p></div>
+        <Halka oran={doluluk(pot)} bitti={Boolean(pot.payment)} />
+        <div><h1>{pot.name}</h1><p className="soluk">“{pot.wish}”</p>{!pot.payment && <p className="aradigi"><b>Aradığı:</b> {olcutler(pot).join(" · ")}</p>}</div>
         <div className="bakiye">
-          <p className="tutar">{tl(pot.balance)} <span>/ {tl(pot.target)}</span></p>
-          <p><span className={`durum ${d.ton}`}>{d.metin}</span> {!pot.payment && !hazir && <span className="soluk kucuk">{forecast(state, pot)}</span>}</p>
+          <p className="tutar">{tl(pot.balance)} <span>{pot.payment ? "potta kaldı" : `/ ${tl(pot.target)}`}</span></p>
+          <p><span className={`durum ${d.ton}`}>{d.metin}</span> {!pot.payment && <span className="soluk kucuk">{hazir ? `${tl(pot.seen!)} tutan seçime yetiyor` : doluMu(pot) ? "Pot doldu, artık para eklenmiyor" : forecast(state, pot)}</span>}</p>
         </div>
       </header>
       <div className="iki-sutun">
@@ -269,7 +318,7 @@ function PotDetay({ state, pot, gezi }: { state: State; pot: Pot; gezi: number |
               <p className="soluk">{paid.seller} · yalnızca bu potun parasıyla ödendi</p>
               {pot.payment.status === "ODENDI" && (
                 <div className="dugmeler">
-                  <form action={teslim}>{hidden}<Gonder className="birincil" bekleme="Kaydediliyor…">Geldi, sorun yok</Gonder></form>
+                  <form action={teslim}>{hidden}<Gonder className="birincil" bekleme="Kaydediliyor…">{pot.category === "ucus" ? "Biletim geldi, sorun yok" : "Geldi, sorun yok"}</Gonder></form>
                   <form action={iade}>{hidden}<Gonder bekleme="İade ediliyor…">Sorun var, iade iste</Gonder></form>
                 </div>
               )}
@@ -283,7 +332,7 @@ function PotDetay({ state, pot, gezi }: { state: State; pot: Pot; gezi: number |
           ) : offer ? (
             <>
               <section className="secilen">
-                <span className="etiket">Ajanın seçimi</span>
+                <span className="etiket">{pot.secim === offer.id ? "Senin seçimin" : "Ajanın seçimi"}</span>
                 <div className="secilen-baslik"><h2>{offer.title}</h2><span className="fiyat">{tl(pot.seen!)}</span></div>
                 <p className="soluk">{offer.seller} · Paycell anlaşmalı satıcı (temsilî)</p>
                 <p className="gerekce"><b>Neden bu?</b> {modelNote ?? reason(state, pot)}{modelNote && <small>Bu açıklamayı yapay zekâ yazdı.</small>}</p>
@@ -294,7 +343,7 @@ function PotDetay({ state, pot, gezi }: { state: State; pot: Pot; gezi: number |
                       {hidden}
                       <input type="hidden" name="offerId" value={offer.id} />
                       <input type="hidden" name="seen" value={pot.seen} />
-                      <Gonder className="birincil buyuk" bekleme="Ödeniyor…">Onayla ve öde · {tl(pot.seen!)}</Gonder>
+                      <Gonder className={uyari ? "buyuk" : "birincil buyuk"} bekleme="Ödeniyor…">{uyari ? "Yine de onayla" : "Onayla"} ve öde · {tl(pot.seen!)}</Gonder>
                     </form>
                     <form action={fiyatArtir}>{hidden}<Gonder className="metin">Demo: satıcı fiyatı artırsın</Gonder></form>
                   </div>
@@ -308,11 +357,12 @@ function PotDetay({ state, pot, gezi }: { state: State; pot: Pot; gezi: number |
               <p className="soluk">{enUcuz
                 ? `İsteğine uyan en ucuz seçenek ${tl(enUcuz)}, ajanın sınırı ${tl(pot.limit)}. “Ajanın yetkisi” bölümünden sınırı artırabilir ya da fiyatın düşmesini bekleyebilirsin.`
                 : "İsteğine uyan seçenek şu an yok. Ajan her ay yeniden bakıyor."}</p>
+              <Elenenler state={state} pot={pot} />
             </section>
           )}
         </div>
         <div className="sag-sutun">
-          {!pot.payment && <Birlikte pot={pot} />}
+          {!pot.payment && <Birlikte state={state} pot={pot} />}
           {offer && !paid && <section><FiyatGrafigi points={history(state, offer.id)} /></section>}
           <Ayarlar state={state} pot={pot} />
         </div>
@@ -335,9 +385,9 @@ function Olay({ l }: { l: Log }) {
   const baslik = l.funnel ? (l.funnel.kaldi ? `${l.funnel.baktim} seçenekten ${l.funnel.kaldi} tanesi uydu` : "Uygun ürün bulamadı") : l.text;
   return (
     <li className={`olay ${t}`}>
-      <Ikon ad={t} />
+      <Ikon ad={l.text.includes("iade edildi") ? "iade" : t} />
       <div>
-        <p className="olay-baslik">{baslik}</p>
+        <p className="olay-baslik"><span className="gizli">{TUR_ADI[t]}: </span>{baslik}</p>
         {l.lines?.[0] && <p className="soluk">{l.lines[0]}</p>}
       </div>
       <span className="olay-pot">{l.pot}</span>
@@ -391,6 +441,7 @@ export default async function Ana({ searchParams }: { searchParams: Promise<Adre
   const gezi = sp.gezi && !bos && Number.isInteger(no) && no >= 0 && no < TOUR ? no : null;
   const pot = sp.pot ? state.pots.find((p) => p.id === sp.pot) : undefined;
   const gunluk = sp.sekme === "gunluk";
+  const bekleyen = state.pots.some((p) => hazirMi(p) || p.payment?.status === "ODENDI");
   return (
     <>
       <header className="ust">
@@ -404,15 +455,18 @@ export default async function Ana({ searchParams }: { searchParams: Promise<Adre
               </nav>
               <div className="zaman">
                 <span className="ay">{monthName(state.month)}</span>
-                {state.month >= 11 ? <span className="soluk kucuk">Yıl bitti</span> : <form action={ilerlet}><Gonder className={gezi === null ? "birincil" : ""} bekleme="Ajanlar tarıyor…">1 ay ilerlet ›</Gonder></form>}
+                {state.month >= 11 ? <span className="soluk kucuk">Yıl bitti</span> : <form action={ilerlet}><Gonder className={gezi === null && !bekleyen ? "birincil" : ""} bekleme="Ajanlar tarıyor…">1 ay ilerlet ›</Gonder></form>}
               </div>
             </>
           )}
         </div>
         <div className="serit">
-          {!bos && <Rehber state={state} gezi={gezi} />}
+          {!bos && <Rehber state={state} gezi={gezi} acikPot={pot?.id} />}
           {/* Gezintinin kendi cümlesi varken olağan bildirim tekrar olur; uyarılar yine görünür. */}
-          {state.flash && !(gezi !== null && state.flash.tone === "tamam") && <Bildirim key={`${state.logs.length}-${state.month}-${state.flash.text}`} ton={state.flash.tone} metin={state.flash.text} />}
+          {/* Duyuru alanı hep sayfada durur; ekran okuyucu yeni metni böylece okur. */}
+          <div role="status">
+            {state.flash && !(gezi !== null && state.flash.tone === "tamam") && <Bildirim key={`${state.logs.length}-${state.month}-${state.flash.text}`} ton={state.flash.tone} metin={state.flash.text} />}
+          </div>
         </div>
       </header>
       <main>

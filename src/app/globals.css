@@ -28,6 +28,9 @@ button:disabled { opacity: .6; cursor: wait; }
 button.metin, a.metin { border: 0; background: none; color: var(--soluk); padding: 8px 6px; font-weight: 500; font-size: 15px; text-decoration: none; }
 button.metin:hover:not(:disabled), a.metin:hover { color: var(--ink); text-decoration: underline; }
 .kucuk-dugme { padding: 4px 12px; font-size: 14px; }
+.tehlike { background: var(--kirmizi); border-color: var(--kirmizi); color: #fff; }
+.gizli { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+.yalniz-mobil { display: none; }
 .dugmeler { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
 
 /* üst bölüm: menü, zaman, rehber ve bildirim; hiçbiri içeriğin üstüne binmez */
@@ -73,6 +76,7 @@ button.metin:hover:not(:disabled), a.metin:hover { color: var(--ink); text-decor
 .tutar-kucuk { display: block; font-weight: 600; } .tutar-kucuk i { font-style: normal; font-weight: 400; color: var(--soluk); font-size: 14px; }
 .etiketler { display: flex; flex-wrap: wrap; gap: 6px 10px; align-items: center; margin-top: 6px; }
 .secim { display: block; margin-top: 6px; font-size: 14px; color: var(--soluk); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.hazir .secim { white-space: normal; }
 .halka { width: 64px; height: 64px; } .halka .iz { fill: none; stroke: var(--ana-acik); stroke-width: 6; } .halka .dolu { fill: none; stroke: var(--ana); stroke-width: 6; transition: stroke-dasharray .7s ease; }
 .halka text { font-size: 13px; font-weight: 700; fill: var(--ink); }
 .durum { display: inline-flex; align-items: center; gap: 6px; font-size: 13px; font-weight: 600; color: var(--soluk); }
@@ -109,7 +113,14 @@ th:not(:first-child), td:not(:first-child) { text-align: right; white-space: now
 .oneri-satir b { display: block; }
 .tarz { font-size: 14px; color: var(--soluk); } .tarz b { color: var(--ink); } .tarz button.metin { padding-left: 0; font-size: 14px; text-decoration: underline; }
 
+.plan-ust { display: flex; justify-content: space-between; gap: 12px; align-items: baseline; } .plan-ust span { font-size: 14px; font-weight: 600; color: var(--teal); }
+.dugun-ayi { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; } .dugun-ayi label { margin: 0; font-size: 15px; } .dugun-ayi select { width: auto; padding: 7px 10px; }
+.plan li { display: flex; justify-content: space-between; align-items: center; gap: 14px; padding: 10px 0; border-top: 1px solid #b9ddd7; } .plan b { display: block; }
+.plan p { font-size: 15px; } .plan-tutar { display: block; color: var(--soluk); font-size: 14px; } .plan .dugmeler { flex-wrap: nowrap; flex: none; gap: 4px; }
+
 /* pot detayı */
+.aradigi { font-size: 14px; color: var(--soluk); margin-top: 4px; } .aradigi b { color: var(--teal); }
+.bunu-sec { margin-top: 6px; padding: 4px 12px; font-size: 14px; }
 .geri { color: var(--soluk); text-decoration: none; font-weight: 600; font-size: 15px; } .geri:hover { color: var(--ink); }
 .detay-ust { display: grid; grid-template-columns: 64px minmax(0, 1fr) auto; gap: 18px; align-items: center; margin: 12px 0 24px; padding-bottom: 22px; border-bottom: 1px solid var(--cizgi); }
 .bakiye { text-align: right; } .tutar { font-size: 28px; font-weight: 700; letter-spacing: -.02em; } .tutar span { font-size: 16px; font-weight: 400; color: var(--soluk); }
@@ -169,6 +180,7 @@ summary { cursor: pointer; padding: 8px 0; color: var(--soluk); } summary:hover 
   .detay-ust { grid-template-columns: 64px minmax(0, 1fr); } .bakiye { grid-column: 1 / -1; text-align: left; }
   .secilen-baslik { flex-wrap: wrap; gap: 4px 16px; } .secilen-baslik + p { margin-top: -6px; }
   .secilen .onay, .secilen .onay button { width: 100%; }
-  .kalanlar th:nth-child(3), .kalanlar td:nth-child(3) { display: none; }
+  .kalanlar th:nth-child(3), .kalanlar td:nth-child(3) { display: none; } .yalniz-mobil { display: inline; }
+  .kucuk-dugme, .bunu-sec { min-height: 40px; } .bildirim button { min-width: 40px; min-height: 40px; } .geri { display: inline-block; padding: 8px 0; }
   .olay { grid-template-columns: 34px minmax(0, 1fr); } .olay-pot { grid-column: 2; margin-top: -8px; }
 }

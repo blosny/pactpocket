@@ -22,8 +22,8 @@ export function save(id: string, state: State) {
  * Model yalnızca pot alıma yettiğinde ve gerekçe eskidiğinde çağrılır.
  * Böylece ücretsiz kota boşa harcanmaz.
  */
-export async function enrich(state: State) {
-  const ready = state.pots.filter((p) => !p.payment && p.pick && p.balance >= (p.seen ?? Infinity));
+export async function enrich(state: State, potId?: string) {
+  const ready = state.pots.filter((p) => (!potId || p.id === potId) && !p.payment && !p.secim && p.pick && p.balance >= (p.seen ?? Infinity));
   for (const pot of ready) {
     if (pot.note && pot.note.offerId === pot.pick && pot.note.price === pot.seen) continue;
     if (!hasKey()) continue;

@@ -1,5 +1,5 @@
 import type { Category } from "./catalog.ts";
-import { monthName, type Criteria, type State } from "./engine.ts";
+import { amountOf, aylikTutar, monthName, type Criteria, type State } from "./engine.ts";
 import { tl } from "./money.ts";
 
 /**
@@ -81,13 +81,13 @@ export interface Oneri {
   pot?: { wish: string; criteria: Criteria };
 }
 
-type Aday = { id: string; baslik: string; category: Category; wish: string; criteria: Criteria; sonAy?: number };
+type Aday = { neden?: string; id: string; baslik: string; category: Category; wish: string; criteria: Criteria; sonAy?: number };
 const ADAY: Record<string, Aday> = {
-  balayi: { id: "balayi", baslik: "Antalya balayı tatili", category: "ucus", wish: "Antalya'ya balayı tatili istiyorum, 6.000 TL", criteria: { destination: "Antalya" }, sonAy: 5 },
-  robot: { id: "robot", baslik: "Mutfak robotu", category: "mutfak", wish: "Yeni ev için mutfak robotu istiyorum, 7.000 TL", criteria: { tur: "robot" } },
-  kahve: { id: "kahve", baslik: "Kahve makinesi", category: "mutfak", wish: "Evde içmek için kahve makinesi istiyorum, 4.000 TL", criteria: { tur: "kahve makinesi" } },
-  tost: { id: "tost", baslik: "Tost makinesi", category: "mutfak", wish: "Tost makinesi istiyorum, 3.000 TL", criteria: { tur: "tost makinesi" } },
-  fritoz: { id: "fritoz", baslik: "Hava fritözü", category: "mutfak", wish: "Evde pişirmek için hava fritözü istiyorum, 4.000 TL", criteria: { tur: "fritöz" } },
+  balayi: { id: "balayi", baslik: "Antalya balayı tatili", neden: "Düğün sonrası için uçuş.", category: "ucus", wish: "Antalya'ya balayı tatili istiyorum, 6.000 TL", criteria: { destination: "Antalya" }, sonAy: 5 },
+  robot: { id: "robot", baslik: "Mutfak robotu", neden: "Yeni mutfağın en pahalı parçalarından.", category: "mutfak", wish: "Yeni ev için mutfak robotu istiyorum, 7.000 TL", criteria: { tur: "robot" } },
+  kahve: { id: "kahve", baslik: "Kahve makinesi", neden: "Misafir ve günlük kullanım için.", category: "mutfak", wish: "Evde içmek için kahve makinesi istiyorum, 4.000 TL", criteria: { tur: "kahve makinesi" } },
+  tost: { id: "tost", baslik: "Tost makinesi", neden: "Küçük ama ilk günden gereken bir alet.", category: "mutfak", wish: "Tost makinesi istiyorum, 3.000 TL", criteria: { tur: "tost makinesi" } },
+  fritoz: { id: "fritoz", baslik: "Hava fritözü", neden: "Fırına göre pratik bir seçenek.", category: "mutfak", wish: "Evde pişirmek için hava fritözü istiyorum, 4.000 TL", criteria: { tur: "fritöz" } },
   bisiklet: { id: "bisiklet", baslik: "Bisiklet", category: "bisiklet", wish: "Şehir içi için disk frenli bir bisiklet istiyorum, 9.000 TL", criteria: { discBrake: true } },
   kulaklik: { id: "kulaklik", baslik: "Kulaklık", category: "kulaklik", wish: "Gürültü engelleyen kablosuz bir kulaklık istiyorum, 4.500 TL", criteria: { noiseCancel: true } },
 };
@@ -101,6 +101,24 @@ const ESLESME: { shop: string; enAz: number; aday: string; cumle: string }[] = [
 ];
 const EVLILIK = ["balayi", "robot", "kahve", "tost", "fritoz"];
 
+const potuVar = (state: State, a: Aday) =>
+  state.pots.some((p) => p.category === a.category &&
+    (a.criteria.tur ? p.criteria.tur === a.criteria.tur : a.criteria.destination ? p.criteria.destination === a.criteria.destination : true));
+
+export interface PlanSatiri { id: string; baslik: string; neden: string; butce: number; aylik: number; acildi: boolean; hedefAy?: number }
+
+/** Evlilik hazırlığı listesi: hepsi bir arada görünür, potu açılan işaretlenir. Kullanıcı "evet" demeden boştur. */
+export function evlilikPlani(state: State): PlanSatiri[] {
+  if (state.kisisellestir === false || state.olay !== "evlilik") return [];
+  return EVLILIK.map((k) => ADAY[k])
+    .filter((a) => potuVar(state, a) || (!(state.onerilerGizli ?? []).includes(a.id) && Math.max(state.month, state.olayAyi ?? 0) <= (a.sonAy ?? 11))) // düğünden önceki uçuş balayı diye önerilmez
+    .map((a) => {
+      const butce = amountOf(a.wish)!;
+      const hedefAy = state.olayAyi !== undefined && state.olayAyi > state.month ? Math.max(state.month + 1, Math.min(state.olayAyi, a.sonAy ?? 11)) : undefined;
+      return { id: a.id, baslik: a.baslik, neden: a.neden ?? "", butce, hedefAy, aylik: aylikTutar(state, butce, hedefAy), acildi: potuVar(state, a) };
+    });
+}
+
 /**
  * Harcamalardan pot önerisi. Kullanıcı kapatabilir, her öneri dayandığı harcamayla gelir,
  * zaten potu olan ürün önerilmez ve onaysız pot açılmaz. Aynı anda en çok iki öneri görünür.
@@ -110,18 +128,14 @@ export function oneriler(state: State): Oneri[] {
   const gizli = state.onerilerGizli ?? [];
   const harcama = (shop: string) => (state.gecmis ?? []).filter((s) => s.shop === shop).reduce((t, s) => t + s.amount, 0);
   const uygun = (a: Aday) =>
-    !gizli.includes(a.id) && state.month <= (a.sonAy ?? 11) &&
-    !state.pots.some((p) => p.category === a.category &&
-      (a.criteria.tur ? p.criteria.tur === a.criteria.tur : a.criteria.destination ? p.criteria.destination === a.criteria.destination : true));
+    !gizli.includes(a.id) && state.month <= (a.sonAy ?? 11) && !potuVar(state, a);
   const kuyumcu = harcama("Kuyumcu");
   const sonKuyumcu = (state.gecmis ?? []).filter((s) => s.shop === "Kuyumcu").at(-1);
   const donem = state.month > 1 ? `${state.month} ayda ` : "";
   // Yaşam olayı kendiliğinden varsayılmaz: önce sorulur, kullanıcı evet derse öneriler buna göre gelir.
   if (kuyumcu > 0 && state.olay === "evlilik") {
-    const liste = EVLILIK.map((k) => ADAY[k]).filter(uygun).slice(0, 2);
-    if (liste.length) {
-      return liste.map((a) => ({ id: a.id, baslik: a.baslik, shop: "Kuyumcu", neden: "Evlilik hazırlığın olduğunu söyledin.", pot: { wish: a.wish, criteria: a.criteria } }));
-    }
+    return EVLILIK.map((k) => ADAY[k]).filter(uygun)
+      .map((a) => ({ id: a.id, baslik: a.baslik, shop: "Kuyumcu", neden: a.neden ?? "", pot: { wish: a.wish, criteria: a.criteria } }));
   }
   const out: Oneri[] = ESLESME
     .map((e) => ({ ...e, toplam: harcama(e.shop), a: ADAY[e.aday] }))

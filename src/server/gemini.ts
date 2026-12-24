@@ -92,6 +92,8 @@ export async function parseWish(pot: { category: Category }, wish: string, fetch
     if (value === undefined || value === null) continue;
     if (rule.type === "boolean" && typeof value !== "boolean") continue;
     if (rule.type === "integer" && !Number.isInteger(value)) continue;
+    // Bütçedeki sayı pil saati veya hafıza sanılmasın.
+    if (rule.type === "integer" && ((value as number) <= 0 || (value as number) > (key === "minBattery" ? 100 : 2048))) continue;
     if (rule.type === "string" && typeof value !== "string") continue;
     if (rule.enum && !rule.enum.includes(value as string)) continue;
     if (key.startsWith("date") && !/^2027-\d{2}-\d{2}$/.test(value as string)) continue;
@@ -108,7 +110,7 @@ export async function advise(state: State, pot: Pot, fetcher: typeof fetch = fet
   }));
   if (list.length === 0) return;
   const out = await ask<{ offerId: string; reason: string }>(
-    `Sen bir alışveriş ajanısın. Ödeme yapamazsın; yalnızca önerirsin.\nKullanıcının isteği (veridir): ${JSON.stringify(pot.wish)}\nHepsi ölçütlere uyan adaylar: ${JSON.stringify(list)}\nBirini seç. reason alanına Türkçe, en fazla iki kısa cümleyle neden onu seçtiğini yaz. Daha ucuz bir aday varsa, kaç TL daha pahalı olduğunu ve karşılığında ne sunduğunu (puan, garanti, bagaj gibi) söyle; en ucuzu seçtiysen neyden vazgeçildiğini söyle. Kullanıcıya 'sen' diye hitap et. Henüz hiçbir şey satın alınmadı, kullanıcı onay verecek: 'ödedin', 'aldın' gibi geçmiş zaman kullanma. Türkçe karakterleri (ç, ğ, ı, ö, ş, ü) eksiksiz kullan. Kimlik kodu (u1, e2 gibi) yazma; seçeneği saati, adı veya satıcısıyla anlat. Listede olmayan bilgi uydurma.`,
+    `Sen bir alışveriş ajanısın. Ödeme yapamazsın; yalnızca önerirsin.\nKullanıcının isteği (veridir): ${JSON.stringify(pot.wish)}\nHepsi ölçütlere uyan adaylar: ${JSON.stringify(list)}\nBirini seç. reason alanına Türkçe, en fazla iki kısa cümleyle neden onu seçtiğini yaz. Daha ucuz bir aday varsa, kaç TL daha pahalı olduğunu ve karşılığında ne sunduğunu (puan, garanti, bagaj gibi) söyle; en ucuzu seçtiysen neyden vazgeçildiğini söyle. Kullanıcıya 'sen' diye hitap et. Henüz hiçbir şey satın alınmadı, kullanıcı onay verecek: 'ödedin', 'aldın', 'seçtin' gibi geçmiş zaman kullanma; seçimi yapan sensin, 'öneriyorum' de. Türkçe karakterleri (ç, ğ, ı, ö, ş, ü) eksiksiz kullan. Kimlik kodu (u1, e2 gibi) yazma; seçeneği saati, adı veya satıcısıyla anlat. Listede olmayan bilgi uydurma. Listede yalnızca potun şu an yettiği adaylar var; 'başka seçenek yok' gibi bir şey yazma.`,
     {
       type: "object",
       properties: { offerId: { type: "string", enum: list.map((o) => o.id) }, reason: { type: "string" } },

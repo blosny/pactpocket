@@ -43,6 +43,8 @@ export interface Pot {
   limit: number; // ajanın yetki sınırı
   until: number; // yetkinin geçerli olduğu son ay (0 = Ocak 2027)
   pick?: string; // ajanın takip ettiği seçenek
+  secim?: string; // kullanıcının listeden kendi seçtiği ürün; uygun kaldıkça ajan değiştirmez
+  iadeler?: string[]; // iade edilen ürünler yeniden önerilmez
   note?: Note; // modelin yazdığı gerekçe
   seen?: number; // kullanıcıya gösterilen fiyat
   custom?: boolean; // kullanıcının cümleyle açtığı pot
@@ -76,6 +78,7 @@ export interface Taslak {
   enAz?: number;
   enCok?: number;
   oneriler?: number[];
+  uyari?: string; // yazılan tutar neden kullanılamadı
 }
 
 export interface State {
@@ -86,6 +89,7 @@ export interface State {
   kisisellestir?: boolean; // false ise harcama alışkanlığı aramayı ve pot önerilerini etkilemez
   onerilerGizli?: string[]; // kullanıcının "şimdi değil" dediği öneriler
   olay?: "evlilik"; // kullanıcı "evet" derse; kendiliğinden doldurulmaz
+  olayAyi?: number; // düğün ayı (isteğe bağlı); yeni potların aylık tutarı buna göre hesaplanır
   aktarim?: number; // bu ay potlara giden düzenli aktarım
   taslak?: Taslak; // henüz açılmamış pot: bütçe sorusu veya katalogda olmayan ürün
   logs: Log[];
@@ -118,6 +122,7 @@ export const potById = (state: State, id: string): Pot => {
 export function violation(offer: Offer, price: number, pot: Pot, month = 0): string | null {
   const c = pot.criteria;
   if (offer.category !== pot.category) return "başka kategori";
+  if (pot.iadeler?.includes(offer.id)) return "daha önce iade ettin";
   if (price > pot.limit) return "yetki sınırının üstünde";
   if (offer.date && offer.date.slice(0, 7) < `2027-${String(month + 1).padStart(2, "0")}`) return "tarihi geçmiş";
   if (c.destination && offer.destination !== c.destination) return "başka şehir";
@@ -157,6 +162,8 @@ export function sinirDisiEnUcuz(state: State, pot: Pot): number | undefined {
 /** En ucuzun %15 fazlasına kadar olanlar arasında en yüksek puanlıyı seçer; pot yetiyorsa yetenlerden. */
 export function bestValue(state: State, pot: Pot): Offer | undefined {
   const all = candidates(state, pot);
+  const kendi = all.find((o) => o.id === pot.secim);
+  if (kendi) return kendi;
   const affordable = all.filter((o) => currentPrice(state, o.id) <= pot.balance);
   const pool = affordable.length ? affordable : all;
   if (!pool.length) return undefined;
@@ -170,8 +177,10 @@ const puan = (n: number) => n.toFixed(1).replace(".", ",");
 export function reason(state: State, pot: Pot): string {
   const pick = offerById(pot.pick!);
   const cheapest = candidates(state, pot)[0];
+  if (pot.secim === pick.id) return "Bunu listeden sen seçtin. Ajan fiyatını izliyor.";
   if (!cheapest || cheapest.id === pick.id) return `Uyanların en ucuzu, puanı ${puan(pick.rating)}.`;
-  const extra = currentPrice(state, pick.id) - currentPrice(state, cheapest.id);
+  // Ekranda gösterilen fiyatla hesaplanır; satıcı artırdıysa yeni fiyat zaten yeniden sorulur.
+  const extra = (pot.seen ?? currentPrice(state, pick.id)) - currentPrice(state, cheapest.id);
   const perks = pick.perks.filter((p) => !cheapest.perks.includes(p));
   if (extra <= 0) return `Puanı ${puan(pick.rating)}, fiyatı da uygun.`;
   return `En ucuzdan ${tl(extra)} pahalı ama puanı ${puan(pick.rating)} (ucuz olanın ${puan(cheapest.rating)})${perks.length ? `; fazladan: ${perks.join(", ")}` : ""}.`;
@@ -232,6 +241,22 @@ export function scan(state: State, pot: Pot) {
   }
 }
 
+/** Kullanıcı kalan seçeneklerden birini kendisi seçer; offerId verilmezse karar ajana döner. Ödeme yine ayrıca onaylanır. */
+export function urunSec(state: State, potId: string, offerId?: string) {
+  const pot = potById(state, potId);
+  if (pot.payment) throw new Error("Bu potta ödeme yapıldı.");
+  if (offerId && !candidates(state, pot).some((o) => o.id === offerId)) throw new Error("Bu seçenek artık uygun değil.");
+  pot.secim = offerId;
+  pot.note = undefined;
+  log(state, pot.name, "Kullanıcı", offerId ? `Seçimi değiştirdin: ${offerById(offerId).title}` : "Seçimi yeniden ajana bıraktın");
+  scan(state, pot);
+  state.flash = { tone: "tamam", text: offerId ? `Seçim değişti: ${offerById(offerId).title}. Ajan artık bunu izliyor.` : "Seçim yeniden ajanda." };
+}
+
+/** Potta birikebilecek en yüksek tutar. Pot dolunca yeni para çekilmez. */
+export const tavan = (pot: Pot) => Math.max(pot.target, pot.limit);
+export const doluMu = (pot: Pot) => pot.balance >= tavan(pot);
+
 export const tiersOf = (pot: Pot): Tier[] => pot.tiers ?? VARSAYILAN_ORANLAR;
 /** Bir harcamadan pota giden tutar; yöntem potun kendi seçimidir. */
 export const potaGiden = (pot: Pot, amount: number): number =>
@@ -259,14 +284,18 @@ export function advance(state: State) {
     const [shop, amount] = HARCAMALAR[(state.month * 3 + i) % HARCAMALAR.length];
     let saved = 0;
     open.forEach((pot) => {
-      const pay = potaGiden(pot, amount);
+      const pay = Math.min(potaGiden(pot, amount), Math.max(0, tavan(pot) - pot.balance));
       pot.balance += pay;
       saved += pay;
     });
     return { shop, amount, saved, ay: state.month };
   });
-  for (const pot of open) pot.balance += pot.monthly;
-  state.aktarim = open.reduce((t, p) => t + p.monthly, 0);
+  state.aktarim = 0;
+  for (const pot of open) {
+    const pay = Math.min(pot.monthly, Math.max(0, tavan(pot) - pot.balance));
+    pot.balance += pay;
+    state.aktarim += pay;
+  }
   const onceki = state.gecmis ?? [];
   for (const s of state.spends) {
     const kategori = KATEGORI[s.shop];
@@ -276,10 +305,10 @@ export function advance(state: State) {
     }
   }
   state.gecmis = [...onceki, ...state.spends];
-  const total = state.spends.reduce((t, s) => t + s.saved, 0) + open.reduce((t, p) => t + p.monthly, 0);
+  const total = state.spends.reduce((t, s) => t + s.saved, 0) + state.aktarim;
   log(state, "Tüm potlar", "Birikim", `Bu ay potlara ${tl(total)} aktı`, undefined, ["Harcamalardan belirlediğin orana göre, ayrıca aylık aktarımlar."]);
   for (const pot of state.pots) scan(state, pot);
-  state.flash = { tone: "tamam", text: `${monthName(state.month)} geldi. Potlar doldu, ajanlar fiyatları yeniden taradı.` };
+  state.flash = { tone: "tamam", text: `${monthName(state.month)} geldi. Potlara para eklendi, ajanlar fiyatları yeniden taradı.` };
 }
 
 /**
@@ -312,7 +341,7 @@ export function pay(state: State, potId: string, offerId: string, seenPrice: num
   pot.balance -= price;
   pot.payment = { offerId, amount: price, status: "ODENDI" };
   log(state, pot.name, "Kullanıcı", `${offer.title} için ${tl(price)} onaylandı.`);
-  log(state, pot.name, "Ödeme", `${tl(price)} sahte Paycell ile ödendi.`, "IZIN");
+  log(state, pot.name, "Ödeme", `${tl(price)} Paycell ile ödendi (temsilî).`, "IZIN");
   state.flash = { tone: "tamam", text: `Ödendi: ${offer.title}, ${tl(price)}. Yalnızca ${pot.name} potundan.` };
   return "IZIN" as const;
 }
@@ -321,11 +350,13 @@ export function settle(state: State, potId: string, status: "TESLIM" | "IADE") {
   const pot = potById(state, potId);
   if (pot.payment?.status !== "ODENDI") throw new Error("Sonuçlandırılacak ödeme yok.");
   if (status === "IADE") {
-    const { amount } = pot.payment;
+    const { amount, offerId } = pot.payment;
     pot.payment = undefined;
     pot.balance += amount;
+    pot.iadeler = [...(pot.iadeler ?? []), offerId];
+    pot.secim = undefined;
     log(state, pot.name, "Ödeme", `${tl(amount)} pota iade edildi.`);
-    state.flash = { tone: "sor", text: `İade edildi: ${tl(amount)} ${pot.name} potuna döndü. Ajan aramaya devam ediyor.` };
+    state.flash = { tone: "sor", text: `İade edildi: ${tl(amount)} ${pot.name} potuna döndü. Ajan aynı ürünü bir daha önermez.` };
     scan(state, pot);
   } else {
     pot.payment.status = status;
@@ -375,10 +406,46 @@ export function categoryOf(wish: string): Category | undefined {
 
 /** Cümledeki tutarı kodla okur ("8.000 TL", "8 bin lira"). Bütçeyi model belirlemez. */
 export function amountOf(wish: string): number | undefined {
-  const m = wish.toLocaleLowerCase("tr").match(/(\d{1,3}(?:\.\d{3})+|\d+)\s*(bin)?\s*(tl|₺|lira)/);
-  if (!m) return undefined;
-  const tlAmount = Number(m[1].replaceAll(".", "")) * (m[2] ? 1000 : 1);
-  return tlAmount >= 100 && tlAmount <= 200_000 ? tlAmount * 100 : undefined;
+  return butceOku(wish).tutar;
+}
+
+/**
+ * Günlük dille yazılmış tutarı okur: "20 bini geçmesin", "3000", "2.500,50 TL".
+ * Para olduğu açık olan (TL, bin) önce gelir; birimsiz sayı ancak ölçü birimi izlemiyorsa bütçe sayılır.
+ * Tutar yazılmış ama kullanılamıyorsa sessizce geçilmez, nedeni döner.
+ */
+export function butceOku(metin: string, yalnizTutar = false): { tutar?: number; hata?: string } {
+  const t = metin.toLocaleLowerCase("tr");
+  const sayi = "((?<!\\d\\s?)-\\s?)?(\\d{1,3}(?:\\.\\d{3})+|\\d+)(?:,(\\d{1,2}))?";
+  const kat = "(?:\\s*(bin|milyon)(?:i|e|u|a|den|dan|lik|luk)?(?![a-zçğıöşü]))";
+  const acik = t.match(new RegExp(`${sayi}(?:${kat}\\s*(?:tl|₺|lira)?|\\s*(?:tl|₺|lira))`)) ?? t.match(new RegExp(`₺\\s*${sayi}`));
+  const birimsiz = [...t.matchAll(new RegExp(`(?<![\\d.,])${sayi}(?![\\d.,]*\\d)(?!\\s*(?:saat|gb|tb|kg|litre|lt|dilim|kişi|gün|hafta|ay|yıl|inç|jant|vites|watt|w|mah|adet|[.:]\\d))`, "g"))]
+    .find((m) => yalnizTutar || (Number(m[2].replaceAll(".", "")) >= 500 && !/^20[2-3]\d$/.test(m[2])));
+  const m = acik ?? birimsiz;
+  if (!m) return yalnizTutar ? { hata: "Tutarı okuyamadım. Örnek: 3.000" } : {};
+  const lira = (Number(m[2].replaceAll(".", "")) + Number((m[3] ?? "0").padEnd(2, "0")) / 100) * (m[4] === "bin" ? 1000 : m[4] === "milyon" ? 1_000_000 : 1);
+  if (m[1] || lira < 100 || lira > 200_000) return { hata: "Bu tutarla pot açılamıyor. Bütçe 100 TL ile 200.000 TL arasında olmalı." };
+  return { tutar: Math.round(lira * 100) };
+}
+
+/** "Mayıs'a kadar" gibi bir süreyi okur; ajanın yetkisi o ay biter. */
+export function sureOku(wish: string): number | undefined {
+  const t = wish.toLocaleLowerCase("tr");
+  const ay = AYLAR.findIndex((a) => new RegExp(`${a.toLocaleLowerCase("tr")}\\S*(?:\\s+(?:ayına|sonuna|ayı sonuna))?\\s+kadar`).test(t));
+  return ay < 0 ? undefined : ay;
+}
+
+/** Ajanın cümleden anlayıp gerçekten denetlediği ölçütler; ekranda gösterilir ki eksik kalan istek fark edilsin. */
+export function olcutler(pot: Pot): string[] {
+  const c = pot.criteria;
+  const gun = (d: string) => `${Number(d.slice(8))} ${AYLAR[Number(d.slice(5, 7)) - 1]}`;
+  return [
+    c.destination, c.tur && TUR_AD[c.tur],
+    c.dateFrom && c.dateTo ? `${c.dateFrom.slice(5, 7) === c.dateTo.slice(5, 7) ? Number(c.dateFrom.slice(8)) : gun(c.dateFrom)} – ${gun(c.dateTo)}` : c.dateFrom ? `${gun(c.dateFrom)} ve sonrası` : c.dateTo && `en geç ${gun(c.dateTo)}`,
+    c.morningOnly && "sabah", c.refundableOnly && "iade edilebilir", c.noiseCancel && "gürültü engelleyen", c.minBattery && `en az ${c.minBattery} saat pil`,
+    c.studentPlan && "öğrenci planı", c.baggage && "bagaj dahil", c.discBrake && "disk frenli", c.minStorage && `en az ${c.minStorage} GB`,
+    c.electric === true && "elektrikli", c.electric === false && "elektriksiz", `en çok ${tl(pot.limit)}`,
+  ].filter((x): x is string => Boolean(x));
 }
 
 /** Bütçe yazılmadıysa katalogdaki fiyat aralığını gösterip sorar; pot açmaz. */
@@ -392,39 +459,50 @@ export function taslakCikar(state: State, wish: string): Taslak {
   return { wish, ad: tur ? TUR_AD[tur] : LABEL[category][0], enAz: fiyat[0], enCok: fiyat.at(-1), oneriler };
 }
 
-export function createPot(state: State, wish: string, istenen: Criteria = {}, butce = amountOf(wish)): Pot {
+export const EN_COK_POT = 6;
+
+/** Bütçeye göre varsayılan düzenli aktarım; hedef ay verilirse o aya yetişecek kadar. */
+export const aylikTutar = (state: State, target: number, hedefAy?: number) =>
+  hedefAy !== undefined && hedefAy > state.month ? Math.ceil(target / (hedefAy - state.month) / 1000) * 1000 : Math.ceil(target / 800) * 100;
+
+export function createPot(state: State, wish: string, istenen: Criteria = {}, butce = amountOf(wish), hedefAy?: number): Pot {
   const category = categoryOf(wish);
   if (!category) throw new Error("Bu ürün demo kataloğunda yok.");
   if (!butce || butce < 10_000 || butce > 20_000_000) throw new Error("Bütçe 100 TL ile 200.000 TL arasında olmalı.");
-  if (state.pots.length >= 6) throw new Error("Demoda en fazla 6 pot açılabilir.");
+  if (state.pots.length >= EN_COK_POT) throw new Error(`Demoda en fazla ${EN_COK_POT} pot açılabilir. Yenisi için birini kapat.`);
   const target = butce;
   const tur = turOf(wish);
   const criteria: Criteria = tur ? { ...istenen, tur } : istenen;
   const [label, icon] = LABEL[category];
   const name = category === "ucus" && criteria.destination ? `${criteria.destination} tatili` : criteria.tur ? TUR_AD[criteria.tur] ?? label : label;
-  const n = state.pots.filter((p) => p.custom).length + 1;
-  let sira = n;
+  let sira = 1;
   while (state.pots.some((p) => p.id === `yeni${sira}`)) sira++;
+  let adNo = 1;
+  const ad = () => (adNo === 1 ? name : `${name} ${adNo}`);
+  while (state.pots.some((p) => p.name === ad())) adNo++;
   const pot: Pot = {
     id: `yeni${sira}`,
-    name: state.pots.some((p) => p.name === name) ? `${name} ${n + 1}` : name,
-    icon, category, target, limit: target, until: Math.min(11, state.month + 6), balance: 0, monthly: Math.ceil(target / 800) * 100, percent: 2,
+    name: ad(),
+    icon, category, target, limit: target, until: Math.min(11, state.month + 6), balance: 0, monthly: aylikTutar(state, target, hedefAy), percent: 2,
     wish, criteria, custom: true, scanned: 0, dropped: {},
   };
+  // Yetki, paranın birikmesinden önce bitmesin; kullanıcı süre yazdıysa onunki geçerlidir.
+  const yazilan = sureOku(wish);
+  pot.until = yazilan !== undefined && yazilan >= state.month ? yazilan
+    : hedefAy ?? Math.min(11, Math.max(state.month + 6, state.month + Math.ceil(target / monthlyRate(pot))));
   state.pots.push(pot);
   log(state, pot.name, "Kullanıcı", `${pot.name} potu açıldı`, undefined, [`Hedef ${tl(target)}; ajan ${monthName(pot.until)} ayına kadar yetkili.`]);
   scan(state, pot);
-  state.flash = { tone: "tamam", text: `${pot.name} potu açıldı, ajanı aramaya başladı.` };
+  state.flash = { tone: "tamam", text: `${pot.name} potu açıldı. Harcama payına ek olarak ayda ${tl(pot.monthly)} aktarılır; pot sayfasından değiştirebilirsin.` };
   return pot;
 }
 
 export function removePot(state: State, potId: string) {
   const pot = potById(state, potId);
-  if (!pot.custom) throw new Error("Örnek potlar kapatılamaz.");
   if (pot.payment?.status === "ODENDI") throw new Error("Önce teslimi sonuçlandır.");
   state.pots = state.pots.filter((p) => p !== pot);
   log(state, pot.name, "Kullanıcı", `Pot kapatıldı, ${tl(pot.balance)} Paycell bakiyesine döndü.`);
-  state.flash = { tone: "tamam", text: `${pot.name} potu kapatıldı.` };
+  state.flash = { tone: "tamam", text: `${pot.name} potu kapatıldı. ${tl(pot.balance)} Paycell bakiyene döndü (temsilî).` };
 }
 
 /** Rehberli gezintinin adımları; her biri gerçek kurallardan geçer. */
@@ -446,7 +524,7 @@ function turUygula(state: State, step: number) {
   if (step === 4) raisePrice(state, "tatil");
   if (step === 5 || step === 6) pay(state, "tatil", tatil.pick!, tatil.seen!);
   if (step === 7) settle(state, "tatil", "IADE");
-  if (step === 8) pay(state, "tatil", tatil.pick!, tatil.seen!, "kulaklik");
+  if (step === 8) pay(state, "tatil", tatil.pick ?? "u1", tatil.seen ?? 0, "kulaklik");
 }
 
 /** Adımın anlattığı şey gerçekten oldu mu? */
@@ -459,7 +537,8 @@ function turTutarli(state: State, step: number): boolean {
   if (!t.pick || t.seen === undefined) return false;
   const price = currentPrice(state, t.pick);
   if (step === 3) return t.balance >= t.seen + 25_000;
-  if (step === 4) return price > t.seen && t.balance >= price;
+  // Geri tuşuyla adım tekrarlanırsa artış üst üste binmesin.
+  if (step === 4) return price === t.seen + 25_000 && t.balance >= price;
   if (step === 5) return state.flash?.tone === "sor" && t.balance >= t.seen;
   if (step === 8) return state.flash?.tone === "red";
   return true;
@@ -483,6 +562,7 @@ export function tourStep(state: State, step: number): State {
   s.onerilerGizli = state.onerilerGizli;
   s.kisisellestir = state.kisisellestir;
   s.olay = state.olay;
+  s.olayAyi = state.olayAyi;
   return s;
 }
 
@@ -508,7 +588,7 @@ export function addSample(state: State, id: string) {
   if (state.pots.some((p) => p.id === id)) throw new Error("Bu örnek pot zaten yüklü.");
   state.pots.push(pot);
   scan(state, pot);
-  state.flash = { tone: "tamam", text: `${pot.name} potu yüklendi. Ajanı seçenekleri taradı.` };
+  state.flash = { tone: "tamam", text: `${pot.name} potu yüklendi. Ajan seçenekleri taradı.` };
 }
 
 export const SAMPLES = [
@@ -570,6 +650,7 @@ export function aileKatki(state: State, potId: string, uye: string, tutar: numbe
   const pot = potById(state, potId);
   if (!AILE.includes(uye as (typeof AILE)[number])) throw new Error("Bilinmeyen üye.");
   if (pot.payment) throw new Error("Bu pot tamamlandı.");
+  if (doluMu(pot)) throw new Error("Bu pot doldu; yeni para eklenmez.");
   if (!Number.isInteger(tutar) || tutar < 10_000 || tutar > 500_000) throw new Error("Transfer 100 TL ile 5.000 TL arasında olmalı.");
   pot.ortak = [...(pot.ortak ?? []), { uye, tutar, ay: state.month }];
   pot.balance += tutar;

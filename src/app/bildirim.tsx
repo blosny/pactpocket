@@ -12,7 +12,7 @@ export function Bildirim({ ton, metin }: { ton: "tamam" | "sor" | "red"; metin: 
   }, [ton]);
   if (!acik) return null;
   return (
-    <div role="status" className={`bildirim ${ton}`}>
+    <div className={`bildirim ${ton}`}>
       <span>{metin}</span>
       <button type="button" aria-label="Bildirimi kapat" onClick={() => setAcik(false)}>×</button>
     </div>

@@ -23,11 +23,11 @@ export default function Gizlilik() {
         </div>
         <div>
           <h2>Harcama analizi</h2>
-          <p>Ajanın harcama tarzına bakması isteğe bağlıdır ve istediğin an kapatabilirsin. Demoda yalnızca temsilî harcamalar kullanılır; analiz kural tabanlıdır, harcama verisi yapay zekâ servisine gönderilmez. Sağlık harcamasından hiçbir çıkarım yapılmaz. Takı gibi bir harcamadan ise kendiliğinden yaşam olayı varsayılmaz; yalnızca sana soru sorulur, evet dersen öneriler buna göre değişir, hayır dersen bir daha sorulmaz.</p>
+          <p>Demoda harcama analizi açık gelir; önerilerin altındaki "Analizi kapat" ile istediğin an kapatabilirsin. Demoda yalnızca temsilî harcamalar kullanılır; analiz kural tabanlıdır, harcama verisi yapay zekâ servisine gönderilmez. Sağlık harcamasından hiçbir çıkarım yapılmaz; yalnızca birikim payı ayrılır. Takı gibi bir harcamadan ise kendiliğinden yaşam olayı varsayılmaz; yalnızca sana soru sorulur, evet dersen öneriler buna göre değişir, hayır dersen bir daha sorulmaz. İki kararı da sonradan geri alabilirsin.</p>
         </div>
         <div>
           <h2>Sorun olursa</h2>
-          <p>Verini silmek için üst menüdeki "Baştan başla"ya bas. Başka bir talebin varsa proje sahibine ulaş.</p>
+          <p>Verini silmek için demoya dönüp üstteki "Baştan başla"ya bas. Başka bir talebin varsa <a href="https://github.com/blosny/pactpocket/issues">GitHub sayfasından</a> yazabilirsin; oraya yazdıkların herkese açıktır.</p>
         </div>
       </div>
     </main>

@@ -24,11 +24,15 @@ Katalogda uçuş, kulaklık, telefon, bisiklet, tasarım programı üyeliği ve 
 
 ### 2. Harcadıkça biriksin
 
-"1 ay ilerlet" örnek bir aylık hesap hareketi getirir. Her harcamadan, düştüğü tutar aralığına göre belirlediğin oran (örn. 0–100 TL %10) potlara ayrılır; listede hangi harcamadan ne kadar gittiği görünür. İstersen oran yerine küsuratı yukarı yuvarlamayı seçebilirsin.
+"1 ay ilerlet" örnek bir aylık hesap hareketi getirir. Her harcamadan, düştüğü tutar aralığına göre belirlediğin oran (örn. 0–100 TL %10) potlara ayrılır; listede hangi harcamadan ne kadar gittiği görünür. İstersen oran yerine küsuratı yukarı yuvarlamayı seçebilirsin. Her potun ayrıca aylık düzenli aktarımı vardır; pot açılırken söylenir, pot sayfasından değişir. Pot dolunca birikim durur.
 
 ![Potlar, harcama listesi ve harcamalardan çıkan öneriler](docs/harcamalar.png)
 
-**Harcamaya göre öneri (kapatılabilir):** öneriye yol açan satır listede işaretlenir (yemek siparişi → hava fritözü potu gibi). Zaten potu olan ürün önerilmez, onaysız pot açılmaz. Kuyumcu gibi özel hayata işaret edebilecek bir harcamada varsayım yapılmaz, **soru sorulur**: "Evlilik hazırlığın mı var?" Evet dersen öneriler buna göre değişir, hayır dersen bir daha sorulmaz. Sağlık harcamalarından hiçbir çıkarım yapılmaz. Analiz yalnızca kuralla çalışır; harcama verisi yapay zekâ servisine gönderilmez.
+**Harcamaya göre öneri (kapatılabilir):** öneriye yol açan satır listede işaretlenir (yemek siparişi → hava fritözü potu gibi). Zaten potu olan ürün önerilmez, onaysız pot açılmaz. Kuyumcu gibi özel hayata işaret edebilecek bir harcamada varsayım yapılmaz, **soru sorulur**: "Evlilik hazırlığın mı var?" Evet dersen hazırlık listesi açılır, hayır dersen bir daha sorulmaz; iki karar da geri alınabilir. Sağlık harcamalarından hiçbir çıkarım yapılmaz. Analiz yalnızca kuralla çalışır; harcama verisi yapay zekâ servisine gönderilmez.
+
+**Evlilik hazırlığı listesi:** bütün kalemler bütçesi ve aylık tutarıyla tek yerde durur, potu açılan işaretlenir. Düğün ayı seçilirse aylık tutarlar o aya yetişecek şekilde hesaplanır. Hiçbir pot kendiliğinden açılmaz.
+
+![Evlilik hazırlığı listesi: kalemler, düğün ayı ve aylık tutarlar](docs/evlilik.png)
 
 ### 3. Ajanın seçimini gör, sen onayla
 
@@ -36,6 +40,7 @@ Pot sayfasında ajanın seçimi ve gerekçesi, **kalan seçenekler yan yana**, e
 
 ![Pot sayfası: ajanın seçimi, kalan seçenekler, birlikte biriktirme ve fiyat geçmişi](docs/pot.png)
 
+- **Son seçim senin:** kalan seçeneklerden birini "Bunu seç" ile kendin seçebilirsin; ajan artık onu izler. "Aradığı" satırı, cümlenden hangi ölçütlerin anlaşıldığını gösterir.
 - **Birlikte biriktir:** ailen Paycell transferiyle pota para ekleyebilir (demoda temsilî). Kimin ne kadar koyduğu görünür; ödemeyi yalnızca pot sahibi onaylar.
 - **"Şimdi almamanı öneririm":** fiyat son 6 ayın en düşüğünün belirgin üstündeyse ajan beklemeyi önerir; karar yine kullanıcıdadır.
 - **Tasarruf göstergesi:** ödenen fiyat ile son 6 ayın en yüksek fiyatı arasındaki fark (kâr değil, ödenmeyen para).
@@ -47,7 +52,7 @@ Onay, ekranda gördüğün fiyata verilir. Satıcı o sırada fiyatı artırırs
 
 ![Fiyat arttığı için ödeme durur ve yeni fiyatla yeniden onay istenir](docs/fiyat.png)
 
-Ödemeden sonra "Geldi, sorun yok" ile teslim onaylanır veya iade istenir; iade parayı aynı pota döndürür.
+Ödemeden sonra "Geldi, sorun yok" ile teslim onaylanır veya iade istenir; iade parayı aynı pota döndürür ve ajan o ürünü yeniden önermez.
 
 ### 5. Her karar kayıt altında
 

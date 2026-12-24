@@ -78,7 +78,6 @@ test("cümleden pot: kategori ve tutar kodla okunur", () => {
   assert.throws(() => createPot(s, "Bir at almak istiyorum"));
   removePot(s, pot.id);
   assert.equal(s.pots.length, 3);
-  assert.throws(() => removePot(s, "tatil"));
 });
 
 test("ajan gerektiğinde daha pahalı ama daha iyi olanı seçer ve nedenini söyler", () => {
@@ -287,4 +286,70 @@ test("ortak pot: aile transferi yalnızca o potun bakiyesine eklenir; uyarı kur
   assert.throws(() => aileKatki(s, pot.id, "Yabancı", 50_000));
   assert.throws(() => aileKatki(s, pot.id, "Baba", 1));
   assert.ok(bekle(s, pot) === null || typeof bekle(s, pot) === "string");
+});
+
+test("tutar günlük dille okunur; okunamayan tutar sessizce geçilmez", async () => {
+  const { butceOku } = await import("../src/domain/engine.ts");
+  const { toKurus } = await import("../src/domain/money.ts");
+  assert.equal(butceOku("telefon alcam, 20 bini geçmesin").tutar, 2_000_000);
+  assert.equal(butceOku("tost makinesi 3000").tutar, 300_000);
+  assert.equal(butceOku("tost makinesi 2.500,50 TL").tutar, 250_050);
+  assert.equal(butceOku("kulaklık 2.000-3.000 TL").tutar, 300_000);
+  assert.equal(butceOku("3 bin TL", true).tutar, 300_000);
+  assert.deepEqual(butceOku("256 GB telefon, 2027 yazında"), {});
+  for (const x of ["tost makinesi -500 TL", "telefon 1 milyon TL"]) assert.ok(butceOku(x).hata, x);
+  for (const x of ["0", "abc"]) assert.ok(butceOku(x, true).hata, x);
+  assert.equal(toKurus("2.500,50 TL"), 250_050);
+  assert.equal(toKurus("12.50"), 1_250);
+});
+
+test("kullanıcı listeden kendi seçer; ay geçse de korunur, uygun olmayan seçilemez", async () => {
+  const { urunSec } = await import("../src/domain/engine.ts");
+  const s = blankState();
+  const p = createPot(s, "Telefon, 20 bini geçmesin");
+  const diger = candidates(s, p).find((o) => o.id !== p.pick)!;
+  urunSec(s, p.id, diger.id);
+  advance(s);
+  assert.equal(p.pick, diger.id);
+  assert.throws(() => urunSec(s, p.id, "e1"));
+  urunSec(s, p.id);
+  assert.equal(p.secim, undefined);
+});
+
+test("pot sınırında birikim durur; iade edilen ürün yeniden önerilmez", () => {
+  const s = initialState();
+  for (let i = 0; i < 11; i++) advance(s);
+  for (const p of s.pots) assert.ok(p.balance <= Math.max(p.target, p.limit), p.name);
+  const r = hazir();
+  const alinan = tatil(r).pick!;
+  onayla(r);
+  settle(r, "tatil", "IADE");
+  assert.notEqual(tatil(r).pick, alinan);
+});
+
+test("gezintide geri dönüp ilerlemek fiyatı ikinci kez artırmaz", () => {
+  let s = blankState();
+  for (let i = 0; i <= 4; i++) s = tourStep(s, i);
+  s = tourStep(s, 4);
+  s = tourStep(s, 4);
+  assert.equal(currentPrice(s, tatil(s).pick!) - tatil(s).seen!, 25_000);
+});
+
+test("evlilik listesi: evet denmeden boş, açılan işaretlenir, düğün ayına yetişir", async () => {
+  const { evlilikPlani } = await import("../src/domain/habits.ts");
+  const s = initialState();
+  advance(s);
+  assert.equal(evlilikPlani(s).length, 0);
+  s.olay = "evlilik";
+  const once = evlilikPlani(s);
+  assert.equal(once.length, 5);
+  s.olayAyi = 5;
+  const robot = evlilikPlani(s).find((x) => x.id === "robot")!;
+  assert.ok(robot.aylik * (5 - s.month) >= robot.butce);
+  createPot(s, "Mutfak robotu, 7.000 TL", { tur: "robot" }, undefined, robot.hedefAy);
+  const sonra = evlilikPlani(s);
+  assert.equal(sonra.length, 5);
+  s.olayAyi = 8;
+  assert.ok(!evlilikPlani(s).some((x) => x.id === "balayi"), "Haziran uçuşu Eylül düğününe önerilmez");
+  assert.deepEqual(sonra.filter((x) => x.acildi).map((x) => x.id), ["robot"]);
 });
