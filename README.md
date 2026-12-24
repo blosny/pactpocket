@@ -1,8 +1,10 @@
 # PactPocket
 
+**Türkçe** | [English](README.en.md)
+
 **Sen harcarken biriksin, ajanın fiyatı kollasın, ödemeyi sen onayla.**
 
-### [▶ Canlı demoyu aç: pactpocket-l9g9.vercel.app](https://pactpocket-l9g9.vercel.app/)
+### [Canlı demoyu aç: pactpocket-l9g9.vercel.app](https://pactpocket-l9g9.vercel.app/)
 
 Kurulum ve üyelik gerekmez. **Rehberle gez** düğmesi bütün akışı 9 kısa adımda gösterir.
 
@@ -14,20 +16,20 @@ PactPocket, Paycell içinde çalışacak şekilde tasarlanan bir özelliğin web
 
 ## Öne çıkan özellikler
 
-| | Özellik | Ne işe yarar? |
-|---|---|---|
-| 🎯 | **Cümleyle pot açma** | "Telefon, 20 bini geçmesin" yazman yeter. Bütçeyi sistem uydurmaz, yazmadıysan sorar. |
-| 🪙 | **Harcadıkça birikim** | Her harcamadan, senin belirlediğin oran kadar para potlarına ayrılır. |
-| 🔎 | **Gerekçesini söyleyen ajan** | Neyi neden seçtiğini, neyi neden elediğini gösterir. Seçimi istersen sen değiştirirsin. |
-| ⏳ | **"Şimdi almamanı öneririm"** | Fiyat yüksekse ajan satmaya çalışmaz, beklemeyi önerir. |
-| 🛡️ | **Onaysız ödeme yok** | Fiyat değişirse para çekilmez, yeni fiyat yeniden sorulur. |
-| 💍 | **Evlilik hazırlığı listesi** | Kuyumcu harcamasında varsaymaz, sorar. Düğün ayına göre aylık tutarı hesaplar. |
-| 👨‍👩‍👧 | **Birlikte biriktirme** | Ailen aynı pota para ekler, ödemeyi yalnızca sen onaylarsın. |
-| 📒 | **Ajan günlüğü** | Ajanın, paranın ve kuralların her hareketi kayıt altındadır. |
+| Özellik | Ne işe yarar? |
+|---|---|
+| **Cümleyle pot açma** | "Telefon, 20 bini geçmesin" yazman yeter. Bütçeyi sistem uydurmaz, yazmadıysan sorar. |
+| **Harcadıkça birikim** | Her harcamadan, senin belirlediğin oran kadar para potlarına ayrılır. |
+| **Gerekçesini söyleyen ajan** | Neyi neden seçtiğini, neyi neden elediğini gösterir. Seçimi istersen sen değiştirirsin. |
+| **"Şimdi almamanı öneririm"** | Fiyat yüksekse ajan satmaya çalışmaz, beklemeyi önerir. |
+| **Onaysız ödeme yok** | Fiyat değişirse para çekilmez, yeni fiyat yeniden sorulur. |
+| **Evlilik hazırlığı listesi** | Kuyumcu harcamasında varsaymaz, sorar. Düğün ayına göre aylık tutarı hesaplar. |
+| **Birlikte biriktirme** | Ailen aynı pota para ekler, ödemeyi yalnızca sen onaylarsın. |
+| **Ajan günlüğü** | Ajanın, paranın ve kuralların her hareketi kayıt altındadır. |
 
 ## Özelliklere yakından bakış
 
-### 🎯 Ne istediğini yaz, potun açılsın
+### Ne istediğini yaz, potun açılsın
 
 "3000", "20 bini geçmesin" veya "2.500,50 TL" gibi günlük yazımlar anlaşılır. Bütçe yazmazsan katalogdaki fiyat aralığı gösterilip sorulur. Katalogda olmayan bir ürün için pot açılmaz, neleri deneyebileceğin listelenir.
 
@@ -35,7 +37,7 @@ PactPocket, Paycell içinde çalışacak şekilde tasarlanan bir özelliğin web
 
 <sub>Demo kataloğu: uçuş, kulaklık, telefon, bisiklet, tasarım programı üyeliği, mutfak robotu, tost makinesi, hava fritözü, kahve makinesi, blender.</sub>
 
-### 🪙 Harcadıkça biriksin
+### Harcadıkça biriksin
 
 "1 ay ilerlet" örnek bir aylık hesap hareketi getirir. Hangi harcamadan potlara ne kadar gittiği satır satır görünür, pot dolunca birikim durur.
 
@@ -43,7 +45,7 @@ PactPocket, Paycell içinde çalışacak şekilde tasarlanan bir özelliğin web
 
 Harcamalardan pot önerisi de çıkar (yemek siparişi → hava fritözü gibi). Öneriye yol açan satır işaretlenir ve analiz istenirse kapatılır. Sağlık harcamalarından öneri çıkarılmaz.
 
-### 🔎 Ajan arasın, nedenini söylesin
+### Ajan arasın, nedenini söylesin
 
 Pot sayfasında ajanın seçimi, gerekçesi, kalan seçenekler ve fiyat geçmişi bir arada durur. "Aradığı" satırı, cümlenden hangi ölçütlerin anlaşıldığını gösterir.
 
@@ -53,7 +55,7 @@ Pot sayfasında ajanın seçimi, gerekçesi, kalan seçenekler ve fiyat geçmiş
 
 <img src="docs/secenekler.png" alt="Kullanıcının kendi seçtiği uçuş, kalan seçenekler ve elenenlerin nedenleri" width="620">
 
-### ⏳ Gerekirse "şimdi alma" desin
+### Gerekirse "şimdi alma" desin
 
 Fiyat son 6 ayın en düşüğünün belirgin üstündeyse ajan beklemeyi önerir. Karar yine sende kalır.
 
@@ -63,7 +65,7 @@ Fiyat son 6 ayın en düşüğünün belirgin üstündeyse ajan beklemeyi öneri
 
 <img src="docs/tasarruf.png" alt="Ödeme sonrası tasarruf göstergesi" width="620">
 
-### 🛡️ Fiyat değişirse para çekilmez
+### Fiyat değişirse para çekilmez
 
 Onay, ekranda gördüğün fiyata verilir. Satıcı o sırada fiyatı artırırsa ödeme durur ve yeni fiyat yeniden sorulur. Pot sayfasındaki "Demo: satıcı fiyatı artırsın" ile kendin deneyebilirsin.
 
@@ -71,7 +73,7 @@ Onay, ekranda gördüğün fiyata verilir. Satıcı o sırada fiyatı artırırs
 
 Ürünle ilgili sorun olursa iade istenir. Para aynı pota döner ve ajan o ürünü yeniden önermez.
 
-### 💍 Evlilik hazırlığı
+### Evlilik hazırlığı
 
 Kuyumcu harcaması görülünce varsayım yapılmaz, **"Evlilik hazırlığın mı var?"** diye sorulur. "Evet" dersen bütün kalemler tek listede açılır, "Hayır" dersen bir daha sorulmaz. İki karar da geri alınabilir.
 
@@ -79,7 +81,7 @@ Düğün ayını seçince aylık tutarlar o aya yetişecek şekilde hesaplanır.
 
 ![Evlilik hazırlığı listesi: kalemler, düğün ayı ve aylık tutarlar](docs/evlilik.png)
 
-### 👨‍👩‍👧 Birlikte biriktir, kuralı sen koy
+### Birlikte biriktir, kuralı sen koy
 
 <table>
   <tr>
@@ -96,13 +98,13 @@ Düğün ayını seçince aylık tutarlar o aya yetişecek şekilde hesaplanır.
   </tr>
 </table>
 
-### 📒 Her karar kayıt altında
+### Her karar kayıt altında
 
 Kayıtlar aya göre gruplanır, türüne göre süzülür: ajan, para, güvenlik, sen. "Kuralları dene" bölümü başka potun parasıyla ve sınırın üstünde ödemeyi dener; ikisi de durdurulur.
 
 ![Ajan günlüğü: başka potun parasını kullanma denemesi engellendi](docs/gunluk.png)
 
-### 📱 Telefonda da rahat
+### Telefonda da rahat
 
 <table>
   <tr>
