@@ -6,61 +6,103 @@
 
 Kurulum ve üyelik gerekmez. **Rehberle gez** düğmesi bütün akışı 9 kısa adımda gösterir.
 
+[![Açılış ekranı](docs/giris.png)](https://pactpocket-l9g9.vercel.app/)
+
 PactPocket, Paycell içinde çalışacak şekilde tasarlanan bir özelliğin web demosudur. Her hedefin ayrı bir potu ve o pota bağlı bir alışveriş ajanı vardır.
 
 > Bu bir prototiptir. Harcamalar, ödeme, firmalar ve fiyatlar temsilidir; gerçek para hareketi ve gerçek Paycell entegrasyonu yoktur. Canlı demoda veriler geçicidir, potların bir süre sonra silinebilir.
 
-[![Açılış ekranı](docs/giris.png)](https://pactpocket-l9g9.vercel.app/)
+## Öne çıkan özellikler
 
-## Ekranlar
+| | Özellik | Ne işe yarar? |
+|---|---|---|
+| 🎯 | **Cümleyle pot açma** | "Telefon, 20 bini geçmesin" yazman yeter. Bütçeyi sistem uydurmaz, yazmadıysan sorar. |
+| 🪙 | **Harcadıkça birikim** | Her harcamadan, senin belirlediğin oran kadar para potlarına ayrılır. |
+| 🔎 | **Gerekçesini söyleyen ajan** | Neyi neden seçtiğini, neyi neden elediğini gösterir. Seçimi istersen sen değiştirirsin. |
+| ⏳ | **"Şimdi almamanı öneririm"** | Fiyat yüksekse ajan satmaya çalışmaz, beklemeyi önerir. |
+| 🛡️ | **Onaysız ödeme yok** | Fiyat değişirse para çekilmez, yeni fiyat yeniden sorulur. |
+| 💍 | **Evlilik hazırlığı listesi** | Kuyumcu harcamasında varsaymaz, sorar. Düğün ayına göre aylık tutarı hesaplar. |
+| 👨‍👩‍👧 | **Birlikte biriktirme** | Ailen aynı pota para ekler, ödemeyi yalnızca sen onaylarsın. |
+| 📒 | **Ajan günlüğü** | Ajanın, paranın ve kuralların her hareketi kayıt altındadır. |
 
-### 1. Potunu aç
+## Özelliklere yakından bakış
 
-Ne istediğini yazman yeterli: "Tost makinesi, 3.000 TL". Bütçe yazmazsan sistem kendisi belirlemez, katalogdaki fiyat aralığını gösterip sorar. Katalogda olmayan bir ürün yazarsan pot açılmaz ve neleri deneyebileceğin listelenir.
+### 🎯 Ne istediğini yaz, potun açılsın
+
+"3000", "20 bini geçmesin" veya "2.500,50 TL" gibi günlük yazımlar anlaşılır. Bütçe yazmazsan katalogdaki fiyat aralığı gösterilip sorulur. Katalogda olmayan bir ürün için pot açılmaz, neleri deneyebileceğin listelenir.
 
 ![Bütçe yazılmadığında fiyat aralığını gösterip soran pot formu](docs/butce.png)
 
-Katalogda uçuş, kulaklık, telefon, bisiklet, tasarım programı üyeliği ve mutfak aletleri (robot, tost makinesi, hava fritözü, kahve makinesi, blender) var.
+<sub>Demo kataloğu: uçuş, kulaklık, telefon, bisiklet, tasarım programı üyeliği, mutfak robotu, tost makinesi, hava fritözü, kahve makinesi, blender.</sub>
 
-### 2. Harcadıkça biriksin
+### 🪙 Harcadıkça biriksin
 
-"1 ay ilerlet" örnek bir aylık hesap hareketi getirir. Her harcamadan, düştüğü tutar aralığına göre belirlediğin oran (örn. 0–100 TL %10) potlara ayrılır; listede hangi harcamadan ne kadar gittiği görünür. İstersen oran yerine küsuratı yukarı yuvarlamayı seçebilirsin. Her potun ayrıca aylık düzenli aktarımı vardır; pot açılırken söylenir, pot sayfasından değişir. Pot dolunca birikim durur.
+"1 ay ilerlet" örnek bir aylık hesap hareketi getirir. Hangi harcamadan potlara ne kadar gittiği satır satır görünür, pot dolunca birikim durur.
 
 ![Potlar, harcama listesi ve harcamalardan çıkan öneriler](docs/harcamalar.png)
 
-**Harcamaya göre öneri (kapatılabilir):** öneriye yol açan satır listede işaretlenir (yemek siparişi → hava fritözü potu gibi). Zaten potu olan ürün önerilmez, onaysız pot açılmaz. Kuyumcu gibi özel hayata işaret edebilecek bir harcamada varsayım yapılmaz, **soru sorulur**: "Evlilik hazırlığın mı var?" Evet dersen hazırlık listesi açılır, hayır dersen bir daha sorulmaz; iki karar da geri alınabilir. Sağlık harcamalarından hiçbir çıkarım yapılmaz. Analiz yalnızca kuralla çalışır; harcama verisi yapay zekâ servisine gönderilmez.
+Harcamalardan pot önerisi de çıkar (yemek siparişi → hava fritözü gibi). Öneriye yol açan satır işaretlenir ve analiz istenirse kapatılır. Sağlık harcamalarından öneri çıkarılmaz.
 
-**Evlilik hazırlığı listesi:** bütün kalemler bütçesi ve aylık tutarıyla tek yerde durur, potu açılan işaretlenir. Düğün ayı seçilirse aylık tutarlar o aya yetişecek şekilde hesaplanır. Hiçbir pot kendiliğinden açılmaz.
+### 🔎 Ajan arasın, nedenini söylesin
 
-![Evlilik hazırlığı listesi: kalemler, düğün ayı ve aylık tutarlar](docs/evlilik.png)
-
-### 3. Ajanın seçimini gör, sen onayla
-
-Pot sayfasında ajanın seçimi ve gerekçesi, **kalan seçenekler yan yana**, elenenler ve nedenleri bulunur. Sağ tarafta ortak pot, fiyat geçmişi ve potun kuralları durur.
+Pot sayfasında ajanın seçimi, gerekçesi, kalan seçenekler ve fiyat geçmişi bir arada durur. "Aradığı" satırı, cümlenden hangi ölçütlerin anlaşıldığını gösterir.
 
 ![Pot sayfası: ajanın seçimi, kalan seçenekler, birlikte biriktirme ve fiyat geçmişi](docs/pot.png)
 
-- **Son seçim senin:** kalan seçeneklerden birini "Bunu seç" ile kendin seçebilirsin; ajan artık onu izler. "Aradığı" satırı, cümlenden hangi ölçütlerin anlaşıldığını gösterir.
-- **Birlikte biriktir:** ailen Paycell transferiyle pota para ekleyebilir (demoda temsilî). Kimin ne kadar koyduğu görünür; ödemeyi yalnızca pot sahibi onaylar.
-- **"Şimdi almamanı öneririm":** fiyat son 6 ayın en düşüğünün belirgin üstündeyse ajan beklemeyi önerir; karar yine kullanıcıdadır.
-- **Tasarruf göstergesi:** ödenen fiyat ile son 6 ayın en yüksek fiyatı arasındaki fark (kâr değil, ödenmeyen para).
-- **Yetki:** her ajanın bir tutar sınırı ve süresi vardır. Süre dolunca ajan aramayı bırakır ve ödeme reddedilir; "Yetkiyi 3 ay uzat" ile yenilenir.
+**Son seçim senin.** Elenen her seçeneğin nedeni yazar. Kalanlardan birini "Bunu seç" ile alırsan ajan artık onu izler.
 
-### 4. Fiyat değişirse para çekilmez
+<img src="docs/secenekler.png" alt="Kullanıcının kendi seçtiği uçuş, kalan seçenekler ve elenenlerin nedenleri" width="620">
 
-Onay, ekranda gördüğün fiyata verilir. Satıcı o sırada fiyatı artırırsa ödeme durur ve yeni fiyat yeniden sorulur. Pot sayfasındaki "Demo: satıcı fiyatı artırsın" ile denenebilir.
+### ⏳ Gerekirse "şimdi alma" desin
+
+Fiyat son 6 ayın en düşüğünün belirgin üstündeyse ajan beklemeyi önerir. Karar yine sende kalır.
+
+<img src="docs/bekle.png" alt="Fiyat yüksek olduğu için ajanın beklemeyi önerdiği ekran" width="620">
+
+Ödemeden sonra, aynı ürünün son 6 aydaki en yüksek fiyatına göre ne kadar az ödediğin görünür. Bu bir kâr değil, ödenmeyen paradır.
+
+<img src="docs/tasarruf.png" alt="Ödeme sonrası tasarruf göstergesi" width="620">
+
+### 🛡️ Fiyat değişirse para çekilmez
+
+Onay, ekranda gördüğün fiyata verilir. Satıcı o sırada fiyatı artırırsa ödeme durur ve yeni fiyat yeniden sorulur. Pot sayfasındaki "Demo: satıcı fiyatı artırsın" ile kendin deneyebilirsin.
 
 ![Fiyat arttığı için ödeme durur ve yeni fiyatla yeniden onay istenir](docs/fiyat.png)
 
-Ödemeden sonra "Geldi, sorun yok" ile teslim onaylanır veya iade istenir; iade parayı aynı pota döndürür ve ajan o ürünü yeniden önermez.
+Ürünle ilgili sorun olursa iade istenir. Para aynı pota döner ve ajan o ürünü yeniden önermez.
 
-### 5. Her karar kayıt altında
+### 💍 Evlilik hazırlığı
 
-Ajan günlüğü kayıtları aya göre gruplar ve türüne göre renklendirir: ajan, para, güvenlik, kullanıcı. "Kuralları dene" bölümü başka potun parasıyla ve sınırın üstünde ödemeyi dener; ikisi de kural motorunda durur.
+Kuyumcu harcaması görülünce varsayım yapılmaz, **"Evlilik hazırlığın mı var?"** diye sorulur. "Evet" dersen bütün kalemler tek listede açılır, "Hayır" dersen bir daha sorulmaz. İki karar da geri alınabilir.
+
+Düğün ayını seçince aylık tutarlar o aya yetişecek şekilde hesaplanır. Hiçbir pot kendiliğinden açılmaz.
+
+![Evlilik hazırlığı listesi: kalemler, düğün ayı ve aylık tutarlar](docs/evlilik.png)
+
+### 👨‍👩‍👧 Birlikte biriktir, kuralı sen koy
+
+<table>
+  <tr>
+    <td valign="top" width="50%">
+      <b>Aile katkısı</b><br>
+      Ailen Paycell transferiyle pota para ekleyebilir (demoda temsilî). Kimin ne kadar koyduğu görünür.<br><br>
+      <img src="docs/birlikte.png" alt="Ortak potta kimin ne kadar koyduğu">
+    </td>
+    <td valign="top" width="50%">
+      <b>Birikim ve yetki kuralları</b><br>
+      Harcama aralığına göre oran ya da küsurat yuvarlama seçilir, aylık aktarım eklenir. Ajanın tutar sınırı ve süresi vardır; süre dolunca ödeme reddedilir.<br><br>
+      <img src="docs/kurallar.png" alt="Potun birikim oranları ve ajanın yetki ayarları">
+    </td>
+  </tr>
+</table>
+
+### 📒 Her karar kayıt altında
+
+Kayıtlar aya göre gruplanır, türüne göre süzülür: ajan, para, güvenlik, sen. "Kuralları dene" bölümü başka potun parasıyla ve sınırın üstünde ödemeyi dener; ikisi de durdurulur.
 
 ![Ajan günlüğü: başka potun parasını kullanma denemesi engellendi](docs/gunluk.png)
 
-### Telefonda
+### 📱 Telefonda da rahat
 
 <table>
   <tr>
@@ -80,7 +122,7 @@ flowchart LR
     D -->|Hayır| C
     D -->|Evet| E[Kullanıcı onayı]
     E --> F{Kural motoru}
-    F -->|İzin| G[Sahte Paycell ödemesi]
+    F -->|İzin| G[Temsilî Paycell ödemesi]
     F -->|Yeniden sor| E
     F -->|Red| H[Para çekilmez]
     G --> I{Sorun var mı?}
@@ -106,7 +148,7 @@ sequenceDiagram
     participant K as Kullanıcı
     participant G as Gemini
     participant M as Kural motoru
-    participant P as Sahte Paycell
+    participant P as Temsilî Paycell
     K->>G: "Haziranda sabah uçuşu, iade edilebilsin"
     G-->>M: Arama ölçütleri
     M->>G: Ölçütleri geçen adaylar
@@ -151,10 +193,10 @@ Yapay zekâ için (isteğe bağlı): `env.example` dosyasını `.env.local` adı
 | Parça | Durum |
 |---|---|
 | Potlar, cümleyle pot açma, birikim, hedef tahmini | Çalışıyor (harcamalar temsili) |
-| Fiyat geçmişi grafiği, rehberli gezinti, harcama analizi ve öneri | Çalışıyor (fiyatlar temsili) |
+| Fiyat geçmişi, rehberli gezinti, harcama analizi, öneri ve evlilik listesi | Çalışıyor (fiyatlar temsili) |
 | Ajan elemesi, fiyat takibi, onay, iade, sınırlar | Çalışıyor, testli |
 | Gemini bağlantısı | Çalışıyor; gerçek anahtarla denendi |
-| Ödeme ve katalog | Sahte sağlayıcı, temsili ürünler |
+| Ödeme ve katalog | Temsilî sağlayıcı ve ürünler |
 | Kullanıcı girişi | Yok; her ziyaretçiye çerezle ayrı demo durumu |
 | İnternette yayın | [Vercel'de yayında](https://pactpocket-l9g9.vercel.app/) (demo durumu geçici) |
 | KVKK / gizlilik | Hesap ve kişisel veri istenmez; yalnızca rastgele kimlikli demo çerezi tutulur. Sitede [`/gizlilik`](https://pactpocket-l9g9.vercel.app/gizlilik) sayfası ve form altında uyarı var |

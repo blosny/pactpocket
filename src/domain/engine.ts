@@ -181,8 +181,10 @@ export function reason(state: State, pot: Pot): string {
   if (!cheapest || cheapest.id === pick.id) return `Uyanların en ucuzu, puanı ${puan(pick.rating)}.`;
   // Ekranda gösterilen fiyatla hesaplanır; satıcı artırdıysa yeni fiyat zaten yeniden sorulur.
   const extra = (pot.seen ?? currentPrice(state, pick.id)) - currentPrice(state, cheapest.id);
-  const perks = pick.perks.filter((p) => !cheapest.perks.includes(p));
+  const perks = pick.perks.filter((p) => !cheapest.perks.includes(p) && !p.startsWith("yalnızca"));
   if (extra <= 0) return `Puanı ${puan(pick.rating)}, fiyatı da uygun.`;
+  // Fiyat sonradan arttıysa seçim artık en iyisi olmayabilir; ajan bunu savunmaz, söyler.
+  if (pick.rating <= cheapest.rating) return `Fiyatı değişti: artık ${cheapest.title} ${tl(extra)} daha ucuz ve puanı ${puan(cheapest.rating)} (bunun ${puan(pick.rating)}). Listeden onu seçebilirsin.`;
   return `En ucuzdan ${tl(extra)} pahalı ama puanı ${puan(pick.rating)} (ucuz olanın ${puan(cheapest.rating)})${perks.length ? `; fazladan: ${perks.join(", ")}` : ""}.`;
 }
 

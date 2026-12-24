@@ -353,3 +353,14 @@ test("evlilik listesi: evet denmeden boş, açılan işaretlenir, düğün ayın
   assert.ok(!evlilikPlani(s).some((x) => x.id === "balayi"), "Haziran uçuşu Eylül düğününe önerilmez");
   assert.deepEqual(sonra.filter((x) => x.acildi).map((x) => x.id), ["robot"]);
 });
+
+test("fiyatı artıp kötüleşen seçim savunulmaz, daha iyisi söylenir", () => {
+  const s = initialState();
+  const p = tatil(s);
+  p.pick = "u1";
+  s.overrides.u1 = currentPrice(s, "u3") + 10_000;
+  p.seen = s.overrides.u1;
+  const g = reason(s, p);
+  assert.match(g, /daha ucuz ve puanı/);
+  assert.doesNotMatch(g, /pahalı ama|yalnızca/);
+});
