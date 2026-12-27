@@ -273,7 +273,7 @@ function Potlarim({ state, gezi }: { state: State; gezi: number | null }) {
         <h1>Potlarım</h1>
         <div className="potlar">{state.pots.map((pot) => <PotKarti key={pot.id} state={state} pot={pot} gezi={gezi} />)}</div>
         {t.toplam > 0 && (
-          <p className="tasarruf"><b>{tl(t.toplam)} tasarruf</b>Ödediğin fiyat, aynı ürünün son 6 aydaki en yüksek fiyatından %{t.yuzde} düşük.</p>
+          <p className="tasarruf"><b>{tl(t.toplam)} tasarruf</b>Ödediğin fiyat, ödemeden önceki 6 ayın ortalama fiyatından %{t.yuzde} düşük.</p>
         )}
         <Oneriler state={state} />
         <PotFormu state={state} baslik="Yeni pot: ne almak istiyorsun?" />

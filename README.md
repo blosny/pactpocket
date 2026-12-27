@@ -61,7 +61,7 @@ Fiyat son 6 ayın en düşüğünün belirgin üstündeyse ajan beklemeyi öneri
 
 <img src="docs/bekle.png" alt="Fiyat yüksek olduğu için ajanın beklemeyi önerdiği ekran" width="620">
 
-Ödemeden sonra, aynı ürünün son 6 aydaki en yüksek fiyatına göre ne kadar az ödediğin görünür. Bu bir kâr değil, ödenmeyen paradır.
+Ödediğin fiyat, ürünün önceki 6 aydaki ortalama fiyatından düşükse aradaki fark görünür. Bu bir kâr değil, ödenmeyen paradır.
 
 <img src="docs/tasarruf.png" alt="Ödeme sonrası tasarruf göstergesi" width="620">
 

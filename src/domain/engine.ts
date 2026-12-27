@@ -50,7 +50,7 @@ export interface Pot {
   custom?: boolean; // kullanıcının cümleyle açtığı pot
   scanned: number;
   dropped: Record<string, number>;
-  payment?: { offerId: string; amount: number; status: "ODENDI" | "TESLIM" };
+  payment?: { offerId: string; amount: number; status: "ODENDI" | "TESLIM"; month?: number };
 }
 
 export interface Spend {
@@ -341,7 +341,7 @@ export function pay(state: State, potId: string, offerId: string, seenPrice: num
   if (price > pot.balance) return stop("RED", `Potta ${tl(pot.balance)} var, ${tl(price - pot.balance)} eksik.`);
 
   pot.balance -= price;
-  pot.payment = { offerId, amount: price, status: "ODENDI" };
+  pot.payment = { offerId, amount: price, status: "ODENDI", month: state.month };
   log(state, pot.name, "Kullanıcı", `${offer.title} için ${tl(price)} onaylandı.`);
   log(state, pot.name, "Ödeme", `${tl(price)} Paycell ile ödendi (temsilî).`, "IZIN");
   state.flash = { tone: "tamam", text: `Ödendi: ${offer.title}, ${tl(price)}. Yalnızca ${pot.name} potundan.` };
@@ -618,14 +618,19 @@ export function initialState(): State {
   return state;
 }
 
-/** Ajanın sağladığı tasarruf: ödenen tutar ile son 6 ayın en yüksek fiyatı arasındaki fark. Kâr değil, ödenmeyen paradır. */
+/**
+ * Tasarruf: ödenen tutar ile ödemeden önceki 6 ayın ortalama fiyatı arasındaki fark. Kâr değil, ödenmeyen paradır.
+ * Referans ödeme ayına sabittir; ortalamanın üstünde ödenen potlar toplamdan düşülür.
+ */
 export function tasarruf(state: State): { toplam: number; referans: number; adet: number; yuzde: number } {
   let toplam = 0, referans = 0, adet = 0;
   for (const pot of state.pots) {
     if (!pot.payment) continue;
-    const ref = Math.max(...history(state, pot.payment.offerId).map((p) => p.price));
-    toplam += Math.max(0, ref - pot.payment.amount);
-    referans += Math.max(ref, pot.payment.amount);
+    const { offerId, amount, month = state.month } = pot.payment;
+    const offer = offerById(offerId);
+    const ortalama = Math.round(Array.from({ length: 6 }, (_, i) => priceAt(offer, month - 6 + i)).reduce((a, b) => a + b, 0) / 6);
+    toplam += ortalama - amount;
+    referans += ortalama;
     adet += 1;
   }
   return { toplam, referans, adet, yuzde: referans ? Math.round((toplam / referans) * 100) : 0 };

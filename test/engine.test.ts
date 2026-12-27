@@ -253,7 +253,7 @@ test("birikim oranı harcama aralığına göre çalışır: 100 TL harcamada %1
   assert.equal(tierSaving(200_000, VARSAYILAN_ORANLAR), 4_000);
 });
 
-test("tasarruf: ödenen fiyat son 6 ayın en yükseğinden düşükse fark tasarruftur", async () => {
+test("tasarruf: önceki 6 ayın ortalamasına göre hesaplanır, ay geçince değişmez, pahalı ödeme düşülür", async () => {
   const { tasarruf } = await import("../src/domain/engine.ts");
   const s = initialState();
   assert.equal(tasarruf(s).adet, 0);
@@ -262,7 +262,15 @@ test("tasarruf: ödenen fiyat son 6 ayın en yükseğinden düşükse fark tasar
   pay(s, pot.id, pot.pick!, pot.seen!);
   const t = tasarruf(s);
   assert.equal(t.adet, 1);
-  assert.ok(t.toplam >= 0 && t.yuzde >= 0);
+  const { priceAt } = await import("../src/domain/catalog.ts");
+  const { offerId, amount } = pot.payment!;
+  const ay = s.month;
+  const ortalama = Math.round([6, 5, 4, 3, 2, 1].reduce((a, n) => a + priceAt(offerById(offerId), ay - n), 0) / 6);
+  assert.equal(t.toplam, ortalama - amount);
+  s.month += 2;
+  assert.deepEqual(tasarruf(s), t);
+  pot.payment!.amount = ortalama + 5_000;
+  assert.equal(tasarruf(s).toplam, -5_000);
 });
 
 test("birikim yöntemi seçilebilir: küsurat modu yukarı yuvarlar, oran modu aralığa bakar", async () => {

@@ -61,7 +61,7 @@ When the price is clearly above its lowest point of the last 6 months, the agent
 
 <img src="docs/bekle.png" alt="The agent suggesting to wait because the price is high" width="620">
 
-After a payment, you see how much less you paid than the product's highest price in the last 6 months. This isn't profit, it's money you didn't spend.
+If you paid less than the product's average price over the previous 6 months, you see the difference. This isn't profit, it's money you didn't spend.
 
 <img src="docs/tasarruf.png" alt="Savings shown after a payment" width="620">
 
