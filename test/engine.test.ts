@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { profil } from "../src/domain/habits.ts";
-import { scan, addSamples, blankState, amountOf, categoryOf, bestValue, candidates, createPot, history, reason, removePot, tourStep, TOUR, advance, currentPrice, initialState, pay, potById, raisePrice, settle, violation, offerById, type State } from "../src/domain/engine.ts";
+import { scan, addSample, addSamples, blankState, amountOf, categoryOf, bestValue, candidates, createPot, history, reason, removePot, tourStep, TOUR, advance, currentPrice, initialState, pay, potById, raisePrice, settle, violation, offerById, type State } from "../src/domain/engine.ts";
 import { toKurus } from "../src/domain/money.ts";
 import { percentOf, roundUp } from "../src/domain/savings.ts";
 
@@ -371,4 +371,31 @@ test("fiyatı artıp kötüleşen seçim savunulmaz, daha iyisi söylenir", () =
   const g = reason(s, p);
   assert.match(g, /daha ucuz ve puanı/);
   assert.doesNotMatch(g, /pahalı ama|yalnızca/);
+});
+
+test("rehberli gezinti baştan başlatılınca kullanıcının açtığı pot silinmez, adlar karışmaz", () => {
+  let s = blankState();
+  createPot(s, "kulaklık 3000");
+  s = tourStep(s, 0);
+  assert.equal(s.pots.filter((p) => p.custom).length, 1);
+  assert.equal(new Set(s.pots.map((p) => p.name)).size, 3);
+  for (let i = 1; i < TOUR; i++) s = tourStep(s, i);
+  assert.equal(s.pots.filter((p) => p.custom).length, 1);
+});
+
+test("fiyat ajanın sınırını aşınca ödeme durur ve o seçenek onay beklemez", () => {
+  const s = hazir();
+  const eski = tatil(s).pick!;
+  const para = tatil(s).balance;
+  while (currentPrice(s, eski) <= tatil(s).limit) raisePrice(s, "tatil");
+  assert.equal(onayla(s), "RED");
+  assert.equal(tatil(s).balance, para);
+  assert.notEqual(tatil(s).pick, eski);
+  assert.equal(s.flash?.tone, "red");
+});
+
+test("örnek pot da pot sınırına uyar", () => {
+  const s = blankState();
+  for (let i = 0; i < 6; i++) createPot(s, "telefon 20000");
+  assert.throws(() => addSample(s, "tatil"), /en fazla 6/);
 });

@@ -15,7 +15,7 @@ export default function Gizlilik() {
         </div>
         <div>
           <h2>Tarayıcında ne saklanır?</h2>
-          <p>Demonun sana özel durumunu ayırmak için rastgele bir kimlik içeren, yalnızca bu siteye ait bir çerez (pp_demo) bırakılır; 30 gün geçerlidir. Çerez seni tanımlamaz; reklam veya izleme amacıyla kullanılmaz. Demo durumun (potlar, kayıtlar) sunucuda bu kimlikle geçici olarak tutulur ve "Baştan başla" ile sıfırlanır.</p>
+          <p>Demo durumun (potların, yazdığın cümleler ve kayıtlar) yalnızca bu siteye ait çerezlerde (pp_demo0, pp_demo1, pp_demo2) kendi tarayıcında tutulur; son işleminden 30 gün sonra silinir. Sunucu bu bilgiyi yalnızca isteğini işlerken okur, veritabanına veya dosyaya kaydetmez. Çerezler reklam veya izleme amacıyla kullanılmaz ve "Baştan başla" ile sıfırlanır.</p>
         </div>
         <div>
           <h2>Yapay zekâ servisine ne gider?</h2>

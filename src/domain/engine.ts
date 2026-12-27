@@ -330,7 +330,11 @@ export function pay(state: State, potId: string, offerId: string, seenPrice: num
   if (pot.payment) return stop("RED", "Bu pot için ödeme zaten yapıldı; ikinci kez çekilmedi.");
   if (expired(state, pot)) return stop("RED", `Engellendi: ${pot.name} ajanının yetkisi ${monthName(pot.until)} ayında bitti. Yetki yenilenmeden ödeme yapılamaz.`);
   const why = violation(offer, price, pot, state.month);
-  if (why) return stop("RED", `Engellendi: ${offer.title} ${why} (${tl(price)}, sınır ${tl(pot.limit)}).`);
+  if (why) {
+    const karar = stop("RED", `Engellendi: ${offer.title} ${why} (${tl(price)}, sınır ${tl(pot.limit)}).`);
+    if (offerId === pot.pick) scan(state, pot); // artık uymayan seçenek ekranda onay beklemesin
+    return karar;
+  }
   // İstemciden gelen değere güvenilmez: yalnızca ajanın sunduğu seçenek ve sunucunun gösterdiği fiyat onaylanabilir.
   if (offerId !== pot.pick || pot.seen === undefined) return stop("RED", "Engellendi: ajanın sana sunmadığı bir seçenek ödenemez.");
   const approved = Number.isFinite(seenPrice) ? Math.min(seenPrice, pot.seen) : 0;
@@ -463,6 +467,14 @@ export function taslakCikar(state: State, wish: string): Taslak {
 
 export const EN_COK_POT = 6;
 
+/** Aynı ad kullanılıyorsa sonuna sıra numarası ekler: "Kulaklık 2". */
+function bosAd(state: State, ad: string): string {
+  let no = 1;
+  const aday = () => (no === 1 ? ad : `${ad} ${no}`);
+  while (state.pots.some((p) => p.name === aday())) no++;
+  return aday();
+}
+
 /** Bütçeye göre varsayılan düzenli aktarım; hedef ay verilirse o aya yetişecek kadar. */
 export const aylikTutar = (state: State, target: number, hedefAy?: number) =>
   hedefAy !== undefined && hedefAy > state.month ? Math.ceil(target / (hedefAy - state.month) / 1000) * 1000 : Math.ceil(target / 800) * 100;
@@ -479,12 +491,9 @@ export function createPot(state: State, wish: string, istenen: Criteria = {}, bu
   const name = category === "ucus" && criteria.destination ? `${criteria.destination} tatili` : criteria.tur ? TUR_AD[criteria.tur] ?? label : label;
   let sira = 1;
   while (state.pots.some((p) => p.id === `yeni${sira}`)) sira++;
-  let adNo = 1;
-  const ad = () => (adNo === 1 ? name : `${name} ${adNo}`);
-  while (state.pots.some((p) => p.name === ad())) adNo++;
   const pot: Pot = {
     id: `yeni${sira}`,
-    name: ad(),
+    name: bosAd(state, name),
     icon, category, target, limit: target, until: Math.min(11, state.month + 6), balance: 0, monthly: aylikTutar(state, target, hedefAy), percent: 2,
     wish, criteria, custom: true, scanned: 0, dropped: {},
   };
@@ -552,15 +561,20 @@ function turTutarli(state: State, step: number): boolean {
  * kullanıcının açtığı potlar korunur.
  */
 export function tourStep(state: State, step: number): State {
-  if (step === 0) return turKur();
   const ozel = structuredClone(state.pots.filter((p) => p.custom));
-  try {
-    turUygula(state, step);
-    if (turTutarli(state, step)) return state;
-  } catch { /* aşağıda yeniden kurulur */ }
+  if (step > 0) {
+    try {
+      turUygula(state, step);
+      if (turTutarli(state, step)) return state;
+    } catch { /* aşağıda yeniden kurulur */ }
+  }
   const s = turKur();
   for (let i = 1; i <= step; i++) turUygula(s, i);
-  s.pots.push(...ozel);
+  for (const p of ozel) {
+    p.name = bosAd(s, p.name);
+    s.pots.push(p);
+    scan(s, p); // seçim, yeniden kurulan ayın fiyatıyla görünsün
+  }
   s.onerilerGizli = state.onerilerGizli;
   s.kisisellestir = state.kisisellestir;
   s.olay = state.olay;
@@ -588,6 +602,8 @@ export function addSample(state: State, id: string) {
   const pot = initialState().pots.find((p) => p.id === id);
   if (!pot) throw new Error("Böyle bir örnek pot yok.");
   if (state.pots.some((p) => p.id === id)) throw new Error("Bu örnek pot zaten yüklü.");
+  if (state.pots.length >= EN_COK_POT) throw new Error(`Demoda en fazla ${EN_COK_POT} pot açılabilir. Yenisi için birini kapat.`);
+  pot.name = bosAd(state, pot.name);
   state.pots.push(pot);
   scan(state, pot);
   state.flash = { tone: "tamam", text: `${pot.name} potu yüklendi. Ajan seçenekleri taradı.` };

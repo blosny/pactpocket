@@ -1,22 +1,5 @@
-import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
-import { blankState, log, type State } from "../domain/engine.ts";
+import { log, type State } from "../domain/engine.ts";
 import { advise, hasKey } from "./gemini.ts";
-
-// Her ziyaretçinin kendi demo durumu vardır; küçük bir JSON dosyasında tutulur.
-const DIR = process.env.VERCEL ? "/tmp/ziyaretci" : "data/ziyaretci"; // Vercel'de yalnızca /tmp yazılabilir
-export const validId = (id: string | undefined): id is string => /^[0-9a-f-]{36}$/.test(id ?? "");
-
-export function load(id: string | undefined): State {
-  const file = `${DIR}/${id}.json`;
-  if (!validId(id) || !existsSync(file)) return blankState();
-  return JSON.parse(readFileSync(file, "utf-8")) as State;
-}
-
-export function save(id: string, state: State) {
-  if (!validId(id)) throw new Error("Geçersiz oturum.");
-  mkdirSync(DIR, { recursive: true });
-  writeFileSync(`${DIR}/${id}.json`, JSON.stringify(state));
-}
 
 /**
  * Model yalnızca pot alıma yettiğinde ve gerekçe eskidiğinde çağrılır.

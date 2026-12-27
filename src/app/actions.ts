@@ -10,16 +10,15 @@ import { monthName } from "../domain/engine.ts";
 import { evlilikPlani, oneriler } from "../domain/habits.ts";
 import { tl, toKurus } from "../domain/money.ts";
 import { hasKey, parseWish } from "../server/gemini.ts";
-import { enrich, load, save } from "../server/store.ts";
-import { visitorId } from "../server/visitor.ts";
+import { enrich } from "../server/enrich.ts";
+import { currentState, saveState } from "../server/visitor.ts";
 import { ADIMLAR } from "./gezinti.ts";
 
 const text = (form: FormData, key: string) => String(form.get(key) ?? "");
 
 /** askModel: true ise bütün hazır potlar, pot kimliği verilirse yalnızca o pot için gerekçe yazdırılır. */
 async function apply(change: (state: State) => unknown, askModel: boolean | string = false) {
-  const id = await visitorId();
-  const state = load(id);
+  const state = await currentState();
   state.flash = undefined;
   state.taslak = undefined;
   try {
@@ -28,7 +27,7 @@ async function apply(change: (state: State) => unknown, askModel: boolean | stri
   } catch (error) {
     state.flash = { tone: "red", text: error instanceof Error ? error.message : "Bir şeyler ters gitti." };
   }
-  save(id, state);
+  await saveState(state);
   revalidatePath("/", "layout");
 }
 
@@ -39,7 +38,7 @@ export async function ilerlet() {
 export async function sifirla() {
   const bos = blankState();
   bos.flash = { tone: "tamam", text: "Demo baştan başladı." };
-  save(await visitorId(), bos);
+  await saveState(bos);
   revalidatePath("/", "layout");
   redirect("/");
 }
@@ -140,8 +139,7 @@ export async function yetkiUzat(form: FormData) {
 export async function turAdimi(form: FormData) {
   const step = Number(text(form, "adim"));
   if (!Number.isInteger(step) || step < 0 || step >= TOUR) return;
-  const id = await visitorId();
-  const state = tourStep(load(id), step);
+  const state = tourStep(await currentState(), step);
   state.taslak = undefined;
   if (step === 3) {
     await enrich(state);
@@ -149,7 +147,7 @@ export async function turAdimi(form: FormData) {
     const tatil = potById(state, "tatil");
     if ((tatil.seen ?? 0) + 25_000 > tatil.balance) scan(state, tatil);
   }
-  save(id, state);
+  await saveState(state);
   revalidatePath("/", "layout");
   redirect(ADIMLAR[step].url);
 }

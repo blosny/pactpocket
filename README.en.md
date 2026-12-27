@@ -12,7 +12,7 @@ No setup or sign-up needed. The **Rehberle gez** (guided tour) button walks you 
 
 PactPocket is a web demo of a feature designed to live inside Paycell, Turkcell's payment app. Every goal gets its own pot, and every pot has its own shopping agent.
 
-> This is a prototype. Spending, payments, companies and prices are simulated; no real money moves and there is no real Paycell integration. Data in the live demo is temporary, so your pots may disappear after a while.
+> This is a prototype. Spending, payments, companies and prices are simulated; no real money moves and there is no real Paycell integration. Your pots are stored in your own browser; clearing cookies removes them.
 
 ## Key features
 
@@ -175,7 +175,7 @@ flowchart TB
     N --> E[Engine: pots, months, agent filtering, payment rules]
     N --> G[Gemini client]
     E --> C[(Simulated catalogue)]
-    N --> D[(JSON state per visitor)]
+    N --> D[(Compressed state in the visitor's cookie)]
 ```
 
 ## Run it on your computer
@@ -199,16 +199,16 @@ For AI (optional): copy `env.example` to `.env.local`, add your [Google AI Studi
 | Agent filtering, price tracking, approval, refunds, limits | Working, tested |
 | Gemini connection | Working; tried with a real key |
 | Payments and catalogue | Simulated provider and products |
-| User sign-in | None; each visitor gets a separate demo state through a cookie |
-| Online | [Live on Vercel](https://pactpocket-l9g9.vercel.app/) (demo state is temporary) |
-| Data protection (KVKK) | No account or personal data is requested; only a demo cookie with a random ID is kept. The site has a [`/gizlilik`](https://pactpocket-l9g9.vercel.app/gizlilik) (privacy) page and a notice under the form |
+| User sign-in | None; each visitor's demo state lives in their own cookie |
+| Online | [Live on Vercel](https://pactpocket-l9g9.vercel.app/) (demo state stays in the browser for 30 days) |
+| Data protection (KVKK) | No account or personal data is requested; the demo state is kept only in the visitor's cookies. The site has a [`/gizlilik`](https://pactpocket-l9g9.vercel.app/gizlilik) (privacy) page and a notice under the form |
 
 ## Privacy and data protection (KVKK)
 
 KVKK is Turkey's personal data protection law.
 
 - No account, email, phone number or identity details are requested; the demo data is simulated.
-- The browser only holds the `pp_demo` cookie with a random ID (30 days); it isn't used for advertising or tracking. The demo state is kept temporarily on the server under this ID and is deleted with "Baştan başla" (start over).
+- The demo state is kept compressed in the visitor's own browser, in the `pp_demo0`–`pp_demo2` cookies (30 days); they aren't used for advertising or tracking. The server doesn't store it, and "Baştan başla" (start over) resets it.
 - The sentence you write when opening a pot goes to Google Gemini. Because Google may use this data for product development on the free tier, users are told not to enter personal information.
 - AI doesn't make payment decisions; the rule engine does.
 - The API key is not in the repository; it is kept in a server environment variable.

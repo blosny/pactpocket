@@ -12,7 +12,7 @@ Kurulum ve üyelik gerekmez. **Rehberle gez** düğmesi bütün akışı 9 kısa
 
 PactPocket, Paycell içinde çalışacak şekilde tasarlanan bir özelliğin web demosudur. Her hedefin ayrı bir potu ve o pota bağlı bir alışveriş ajanı vardır.
 
-> Bu bir prototiptir. Harcamalar, ödeme, firmalar ve fiyatlar temsilidir; gerçek para hareketi ve gerçek Paycell entegrasyonu yoktur. Canlı demoda veriler geçicidir, potların bir süre sonra silinebilir.
+> Bu bir prototiptir. Harcamalar, ödeme, firmalar ve fiyatlar temsilidir; gerçek para hareketi ve gerçek Paycell entegrasyonu yoktur. Potların kendi tarayıcında saklanır; çerezleri silersen onlar da silinir.
 
 ## Öne çıkan özellikler
 
@@ -175,7 +175,7 @@ flowchart TB
     N --> E[Motor: potlar, aylar, ajan elemesi, ödeme kuralları]
     N --> G[Gemini istemcisi]
     E --> C[(Temsili katalog)]
-    N --> D[(Ziyaretçi başına JSON durumu)]
+    N --> D[(Ziyaretçinin çerezinde sıkıştırılmış durum)]
 ```
 
 ## Kendi bilgisayarında çalıştırma
@@ -199,14 +199,14 @@ Yapay zekâ için (isteğe bağlı): `env.example` dosyasını `.env.local` adı
 | Ajan elemesi, fiyat takibi, onay, iade, sınırlar | Çalışıyor, testli |
 | Gemini bağlantısı | Çalışıyor; gerçek anahtarla denendi |
 | Ödeme ve katalog | Temsilî sağlayıcı ve ürünler |
-| Kullanıcı girişi | Yok; her ziyaretçiye çerezle ayrı demo durumu |
-| İnternette yayın | [Vercel'de yayında](https://pactpocket-l9g9.vercel.app/) (demo durumu geçici) |
-| KVKK / gizlilik | Hesap ve kişisel veri istenmez; yalnızca rastgele kimlikli demo çerezi tutulur. Sitede [`/gizlilik`](https://pactpocket-l9g9.vercel.app/gizlilik) sayfası ve form altında uyarı var |
+| Kullanıcı girişi | Yok; her ziyaretçinin demo durumu kendi çerezinde |
+| İnternette yayın | [Vercel'de yayında](https://pactpocket-l9g9.vercel.app/) (demo durumu tarayıcıda, 30 gün) |
+| KVKK / gizlilik | Hesap ve kişisel veri istenmez; demo durumu yalnızca ziyaretçinin çerezinde tutulur. Sitede [`/gizlilik`](https://pactpocket-l9g9.vercel.app/gizlilik) sayfası ve form altında uyarı var |
 
 ## Gizlilik ve KVKK
 
 - Hesap, e-posta, telefon veya kimlik bilgisi istenmez; demo verileri temsilidir.
-- Tarayıcıda yalnızca rastgele kimlikli `pp_demo` çerezi (30 gün) bulunur; reklam veya izleme için kullanılmaz. Demo durumu sunucuda bu kimlikle geçici tutulur, "Baştan başla" ile silinir.
+- Demo durumu ziyaretçinin kendi tarayıcısında, `pp_demo0`–`pp_demo2` çerezlerinde sıkıştırılmış tutulur (30 gün); reklam veya izleme için kullanılmaz. Sunucu durumu kaydetmez, "Baştan başla" ile sıfırlanır.
 - Pot açarken yazılan cümle Google Gemini servisine gider. Ücretsiz katmanda Google bu veriyi ürün geliştirmede kullanabildiği için kullanıcıya kişisel bilgi yazmaması söylenir.
 - Yapay zekâ ödeme kararı vermez; karar kural motorundadır.
 - API anahtarı depoda yoktur; sunucu ortam değişkeninde tutulur.
