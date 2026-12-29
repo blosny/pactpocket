@@ -102,6 +102,9 @@ export async function parseWish(pot: { category: Category }, wish: string, fetch
   return clean as Criteria;
 }
 
+/** Arayüzde şapkalı harf kullanılmaz; modelin yazdığı metin de buna uyar. */
+const sade = (metin: string) => metin.replace(/[\u00e2\u00ee\u00fb]/g, (h) => ({ "\u00e2": "a", "\u00ee": "i", "\u00fb": "u" })[h] ?? h);
+
 /** Ölçütleri geçen adaylar arasından seçim yapar ve gerekçesini yazar. */
 export async function advise(state: State, pot: Pot, fetcher: typeof fetch = fetch) {
   const list = candidates(state, pot).filter((o) => currentPrice(state, o.id) <= pot.balance).map((o) => ({
@@ -122,5 +125,5 @@ export async function advise(state: State, pot: Pot, fetcher: typeof fetch = fet
   if (!list.some((o) => o.id === out.offerId) || typeof out.reason !== "string") return;
   pot.pick = out.offerId;
   pot.seen = currentPrice(state, out.offerId);
-  pot.note = { offerId: out.offerId, price: pot.seen, text: out.reason.slice(0, 300) };
+  pot.note = { offerId: out.offerId, price: pot.seen, text: sade(out.reason).slice(0, 300) };
 }

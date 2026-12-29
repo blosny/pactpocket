@@ -14,7 +14,7 @@ export async function enrich(state: State, potId?: string) {
       await advise(state, pot);
       log(state, pot.name, "Ajan", `${pot.name} ajanı seçimini şöyle açıkladı`, undefined, [pot.note?.text ?? "Yanıt kullanılamadı."]);
     } catch (error) {
-      log(state, pot.name, "Ajan", "Yapay zekâ modeline ulaşılamadı; kural tabanlı seçimle devam ediliyor", undefined, [(error as Error).message]);
+      log(state, pot.name, "Ajan", "Yapay zeka modeline ulaşılamadı; kural tabanlı seçimle devam ediliyor", undefined, [(error as Error).message]);
       return;
     }
   }

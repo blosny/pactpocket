@@ -57,7 +57,7 @@ The pot page brings together the agent's pick, its reasoning, the remaining opti
 
 ### It can tell you not to buy yet
 
-When the price is clearly above its lowest point of the last 6 months, the agent suggests waiting. The decision is still yours.
+If today's price is at least 8% above the product's lowest price of the last 6 months, the agent suggests waiting; otherwise it says the price looks good. The agent can't know tomorrow's price, it only looks at the past. That's why the decision stays with you.
 
 <img src="docs/bekle.png" alt="The agent suggesting to wait because the price is high" width="620">
 

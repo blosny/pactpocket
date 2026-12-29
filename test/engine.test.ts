@@ -399,3 +399,20 @@ test("örnek pot da pot sınırına uyar", () => {
   for (let i = 0; i < 6; i++) createPot(s, "telefon 20000");
   assert.throws(() => addSample(s, "tatil"), /en fazla 6/);
 });
+
+test("örnek potlar boş başlar", () => {
+  assert.ok(initialState().pots.every((p) => p.balance === 0));
+});
+
+test("zamanlama: fiyat son 6 ayın en düşüğünden %8 yüksekse beklemeyi önerir, geleceği bildiğini söylemez", async () => {
+  const { zamanlama } = await import("../src/domain/engine.ts");
+  const s = hazir();
+  const pot = tatil(s);
+  const dusuk = Math.min(...history(s, pot.pick!).slice(0, -1).map((h) => h.price));
+  s.overrides[pot.pick!] = Math.ceil(dusuk * 1.08);
+  assert.equal(zamanlama(s, pot)!.bekle, true);
+  s.overrides[pot.pick!] = Math.ceil(dusuk * 1.05);
+  const uygun = zamanlama(s, pot)!;
+  assert.equal(uygun.bekle, false);
+  assert.match(uygun.metin, /yarının fiyatını bilemez/);
+});

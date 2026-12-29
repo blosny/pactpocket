@@ -99,22 +99,21 @@ export function Kalanlar({ state, pot }: { state: State; pot: Pot }) {
 }
 
 /** Ortak pot: kim ne kadar koydu. Ödeme onayı her zaman pot sahibindedir. */
-export function Birlikte({ state, pot }: { state: State; pot: Pot }) {
+export function Birlikte({ pot }: { pot: Pot }) {
   const dolu = doluMu(pot);
-  const ad = (u: string) => (u === "Eş" && state.olay === "evlilik" ? "Nişanlın / eşin" : u);
   const pay = (u: string) => (pot.ortak ?? []).filter((o) => o.uye === u).reduce((t, o) => t + o.tutar, 0);
   const aile = AILE.reduce((t, u) => t + pay(u), 0);
   return (
     <section className="birlikte">
       <h2>Birlikte biriktir</h2>
-      <p className="soluk kucuk">{dolu ? "Pot doldu; yeni para eklenmez." : "Ailen Paycell transferiyle bu pota para ekleyebilir (demoda temsilî). Ödemeyi yalnızca sen onaylarsın."}</p>
+      <p className="soluk kucuk">{dolu ? "Pot doldu; yeni para eklenmez." : "Ailen Paycell transferiyle bu pota para ekleyebilir (demoda temsili). Ödemeyi yalnızca sen onaylarsın."}</p>
       <ul>
         <li><i>S</i><span>Sen</span><b>{tl(Math.max(0, pot.balance - aile))}</b></li>
         {AILE.map((u) => (
-          <li key={u}><i>{u[0]}</i><span>{ad(u)}</span><b className={pay(u) ? "" : "soluk"}>{pay(u) ? tl(pay(u)) : "henüz yok"}</b>
+          <li key={u}><i>{u[0]}</i><span>{u}</span><b className={pay(u) ? "" : "soluk"}>{pay(u) ? tl(pay(u)) : "henüz yok"}</b>
             {!dolu && <form action={aileKatki}>
               <input type="hidden" name="potId" value={pot.id} /><input type="hidden" name="uye" value={u} /><input type="hidden" name="tutar" value="500" />
-              <Gonder className="kucuk-dugme" bekleme="…" ad={`${ad(u)}: 500 TL ekle`}>+₺500</Gonder>
+              <Gonder className="kucuk-dugme" bekleme="…" ad={`${u}: 500 TL ekle`}>+₺500</Gonder>
             </form>}
           </li>
         ))}

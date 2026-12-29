@@ -18,12 +18,12 @@ export default function Gizlilik() {
           <p>Demo durumun (potların, yazdığın cümleler ve kayıtlar) yalnızca bu siteye ait çerezlerde (pp_demo0, pp_demo1, pp_demo2) kendi tarayıcında tutulur; son işleminden 30 gün sonra silinir. Sunucu bu bilgiyi yalnızca isteğini işlerken okur, veritabanına veya dosyaya kaydetmez. Çerezler reklam veya izleme amacıyla kullanılmaz ve "Baştan başla" ile sıfırlanır.</p>
         </div>
         <div>
-          <h2>Yapay zekâ servisine ne gider?</h2>
-          <p>Pot açarken veya görevi değiştirirken yazdığın cümle ile ajanın karşılaştırdığı temsilî seçenekler Google Gemini servisine gönderilir. Servis ücretsiz katmanda çalıştığı için Google bu içeriği ürünlerini geliştirmek için kullanabilir. Bu yüzden <b>cümlelere kişisel bilgi (ad, telefon, adres, kart numarası, TC kimlik no) yazma</b>. Yapay zekâ yalnızca cümleyi okur ve gerekçeyi yazar; ödeme kararını kural motoru verir.</p>
+          <h2>Yapay zeka servisine ne gider?</h2>
+          <p>Pot açarken veya görevi değiştirirken yazdığın cümle ile ajanın karşılaştırdığı temsili seçenekler Google Gemini servisine gönderilir. Servis ücretsiz katmanda çalıştığı için Google bu içeriği ürünlerini geliştirmek için kullanabilir. Bu yüzden <b>cümlelere kişisel bilgi (ad, telefon, adres, kart numarası, TC kimlik no) yazma</b>. Yapay zeka yalnızca cümleyi okur ve gerekçeyi yazar; ödeme kararını kural motoru verir.</p>
         </div>
         <div>
           <h2>Harcama analizi</h2>
-          <p>Demoda harcama analizi açık gelir; önerilerin altındaki "Analizi kapat" ile istediğin an kapatabilirsin. Demoda yalnızca temsilî harcamalar kullanılır; analiz kural tabanlıdır, harcama verisi yapay zekâ servisine gönderilmez. Sağlık harcamasından hiçbir çıkarım yapılmaz; yalnızca birikim payı ayrılır. Takı gibi bir harcamadan ise kendiliğinden yaşam olayı varsayılmaz; yalnızca sana soru sorulur, evet dersen öneriler buna göre değişir, hayır dersen bir daha sorulmaz. İki kararı da sonradan geri alabilirsin.</p>
+          <p>Demoda harcama analizi açık gelir; önerilerin altındaki "Analizi kapat" ile istediğin an kapatabilirsin. Demoda yalnızca temsili harcamalar kullanılır; analiz kural tabanlıdır, harcama verisi yapay zeka servisine gönderilmez. Sağlık harcamasından hiçbir çıkarım yapılmaz; yalnızca birikim payı ayrılır. Takı gibi bir harcamadan ise kendiliğinden yaşam olayı varsayılmaz; yalnızca sana soru sorulur, evet dersen öneriler buna göre değişir, hayır dersen bir daha sorulmaz. İki kararı da sonradan geri alabilirsin.</p>
         </div>
         <div>
           <h2>Sorun olursa</h2>

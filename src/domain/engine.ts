@@ -314,7 +314,7 @@ export function advance(state: State) {
 }
 
 /**
- * Paranın çıkabildiği tek yer. Yapay zekâ bu fonksiyonu çağıramaz.
+ * Paranın çıkabildiği tek yer. Yapay zeka bu fonksiyonu çağıramaz.
  * `from` yalnızca sınır denemesi içindir: başka potun parası kullanılamaz.
  */
 export function pay(state: State, potId: string, offerId: string, seenPrice: number, from = potId) {
@@ -347,7 +347,7 @@ export function pay(state: State, potId: string, offerId: string, seenPrice: num
   pot.balance -= price;
   pot.payment = { offerId, amount: price, status: "ODENDI", month: state.month };
   log(state, pot.name, "Kullanıcı", `${offer.title} için ${tl(price)} onaylandı.`);
-  log(state, pot.name, "Ödeme", `${tl(price)} Paycell ile ödendi (temsilî).`, "IZIN");
+  log(state, pot.name, "Ödeme", `${tl(price)} Paycell ile ödendi (temsili).`, "IZIN");
   state.flash = { tone: "tamam", text: `Ödendi: ${offer.title}, ${tl(price)}. Yalnızca ${pot.name} potundan.` };
   return "IZIN" as const;
 }
@@ -513,7 +513,7 @@ export function removePot(state: State, potId: string) {
   if (pot.payment?.status === "ODENDI") throw new Error("Önce teslimi sonuçlandır.");
   state.pots = state.pots.filter((p) => p !== pot);
   log(state, pot.name, "Kullanıcı", `Pot kapatıldı, ${tl(pot.balance)} Paycell bakiyesine döndü.`);
-  state.flash = { tone: "tamam", text: `${pot.name} potu kapatıldı. ${tl(pot.balance)} Paycell bakiyene döndü (temsilî).` };
+  state.flash = { tone: "tamam", text: `${pot.name} potu kapatıldı. ${tl(pot.balance)} Paycell bakiyene döndü (temsili).` };
 }
 
 /** Rehberli gezintinin adımları; her biri gerçek kurallardan geçer. */
@@ -619,13 +619,13 @@ export function initialState(): State {
   const state: State = {
     month: 0, spends: [], logs: [], overrides: {},
     pots: [
-      pot({ id: "tatil", name: "Kapadokya tatili", icon: "🎈", category: "ucus", target: 600_000, balance: 180_000, monthly: 60_000, percent: 5, tiers: [{ upTo: 10_000, percent: 20 }, { upTo: 50_000, percent: 10 }, { upTo: null, percent: 5 }], limit: 500_000, until: 5,
+      pot({ id: "tatil", name: "Kapadokya tatili", icon: "🎈", category: "ucus", target: 600_000, balance: 0, monthly: 150_000, percent: 5, tiers: [{ upTo: 10_000, percent: 20 }, { upTo: 50_000, percent: 10 }, { upTo: null, percent: 5 }], limit: 500_000, until: 5,
         wish: "Haziranın üçüncü haftasında Kapadokya'ya gideyim, sabah uçuşu olsun, iade edilebilsin.",
         criteria: { destination: "Kapadokya", dateFrom: "2027-06-21", dateTo: "2027-06-27", morningOnly: true, refundableOnly: true } }),
-      pot({ id: "kulaklik", name: "Kulaklık", icon: "🎧", category: "kulaklik", target: 450_000, balance: 90_000, monthly: 40_000, percent: 3, limit: 450_000, until: 7,
+      pot({ id: "kulaklik", name: "Kulaklık", icon: "🎧", category: "kulaklik", target: 450_000, balance: 0, monthly: 85_000, percent: 3, limit: 450_000, until: 7,
         wish: "Gürültü engelleyen bir kulaklık, şarjı en az 30 saat gitsin.",
         criteria: { noiseCancel: true, minBattery: 30 } }),
-      pot({ id: "tasarim", name: "Tasarım programı", icon: "🎨", category: "abonelik", target: 180_000, balance: 30_000, monthly: 15_000, percent: 2, limit: 200_000, until: 4,
+      pot({ id: "tasarim", name: "Tasarım programı", icon: "🎨", category: "abonelik", target: 180_000, balance: 0, monthly: 30_000, percent: 2, limit: 200_000, until: 4,
         wish: "Bir yıllık öğrenci üyeliği, memnun kalmazsam iade alabileyim.",
         criteria: { studentPlan: true, refundableOnly: true } }),
     ],
@@ -635,7 +635,7 @@ export function initialState(): State {
 }
 
 /**
- * Tasarruf: ödenen tutar ile ödemeden önceki 6 ayın ortalama fiyatı arasındaki fark. Kâr değil, ödenmeyen paradır.
+ * Tasarruf: ödenen tutar ile ödemeden önceki 6 ayın ortalama fiyatı arasındaki fark. Kazanç değil, ödenmeyen paradır.
  * Referans ödeme ayına sabittir; ortalamanın üstünde ödenen potlar toplamdan düşülür.
  */
 export function tasarruf(state: State): { toplam: number; referans: number; adet: number; yuzde: number } {
@@ -652,23 +652,31 @@ export function tasarruf(state: State): { toplam: number; referans: number; adet
   return { toplam, referans, adet, yuzde: referans ? Math.round((toplam / referans) * 100) : 0 };
 }
 
+const BEKLE_ESIGI = 8; // yüzde
+
 /**
- * "Almamalısın" uyarısı: kural tabanlıdır. Fiyat son 6 ayın en düşüğünün belirgin üstündeyse
- * beklemeyi önerir. Karar yine kullanıcınındır; uyarı ödemeyi engellemez.
+ * Zamanlama önerisi: kural tabanlıdır ve yalnızca geçmişe bakar, gelecek fiyatı tahmin etmez.
+ * Fiyat son 6 ayın en düşüğünün belirgin üstündeyse beklemeyi önerir; ödemeyi engellemez.
  */
-export function bekle(state: State, pot: Pot): string | null {
+export function zamanlama(state: State, pot: Pot): { bekle: boolean; metin: string } | null {
   if (!pot.pick || pot.payment) return null;
   const fiyatlar = history(state, pot.pick).map((p) => p.price);
   const simdi = fiyatlar.at(-1)!;
   const dusuk = Math.min(...fiyatlar);
   const fark = Math.round((simdi / dusuk - 1) * 100);
-  if (fark < 8) return null;
-  return `Fiyat son 6 ayın en düşüğünden %${fark} yüksek (${tl(dusuk)}). Biraz beklersen düşebilir; yine de karar senin.`;
+  if (fark >= BEKLE_ESIGI) return { bekle: true, metin: `Fiyat son 6 ayın en düşüğünden %${fark} yüksek (${tl(dusuk)}). Ajan yarının fiyatını bilemez, geçmişe bakar. Acelen yoksa bekle; karar senin.` };
+  return { bekle: false, metin: `${fark > 0 ? `Fiyat son 6 ayın en düşüğüne yakın (${tl(dusuk)}).` : "Fiyat son 6 ayın en düşüğünde."} Yine de düşebilir; ajan yarının fiyatını bilemez, geçmişe bakar.` };
 }
 
-export const AILE = ["Anne", "Baba", "Eş"] as const;
+/** "Şimdi alma" uyarısının metni; uyarı gerekmiyorsa null. */
+export function bekle(state: State, pot: Pot): string | null {
+  const z = zamanlama(state, pot);
+  return z?.bekle ? z.metin : null;
+}
 
-/** Ortak pota Paycell transferiyle para gelir (demoda temsilî). */
+export const AILE = ["Anne", "Baba", "Kardeş"] as const;
+
+/** Ortak pota Paycell transferiyle para gelir (demoda temsili). */
 export function aileKatki(state: State, potId: string, uye: string, tutar: number) {
   const pot = potById(state, potId);
   if (!AILE.includes(uye as (typeof AILE)[number])) throw new Error("Bilinmeyen üye.");
@@ -677,7 +685,7 @@ export function aileKatki(state: State, potId: string, uye: string, tutar: numbe
   if (!Number.isInteger(tutar) || tutar < 10_000 || tutar > 500_000) throw new Error("Transfer 100 TL ile 5.000 TL arasında olmalı.");
   pot.ortak = [...(pot.ortak ?? []), { uye, tutar, ay: state.month }];
   pot.balance += tutar;
-  log(state, pot.name, "Birikim", `${uye} ${tl(tutar)} gönderdi`, undefined, ["Paycell para transferi (demoda temsilî).", "Para yalnızca bu potun bakiyesine eklendi."]);
+  log(state, pot.name, "Birikim", `${uye} ${tl(tutar)} gönderdi`, undefined, ["Paycell para transferi (demoda temsili).", "Para yalnızca bu potun bakiyesine eklendi."]);
   scan(state, pot);
   state.flash = { tone: "tamam", text: `${uye} ${pot.name} potuna ${tl(tutar)} gönderdi.` };
 }

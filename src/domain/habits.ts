@@ -3,7 +3,7 @@ import { amountOf, aylikTutar, monthName, type Criteria, type State } from "./en
 import { tl } from "./money.ts";
 
 /**
- * Harcama alışkanlığı analizi. Tamamen kuralla çalışır; yapay zekâ kullanmaz.
+ * Harcama alışkanlığı analizi. Tamamen kuralla çalışır; yapay zeka kullanmaz.
  * İki ilke: (1) kullanıcı ne öğrenildiğini görür ve kapatabilir,
  * (2) hassas harcamalardan yaşam olayı çıkarılmaz, ürün önerisinde kullanılmaz.
  */

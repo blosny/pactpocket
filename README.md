@@ -57,11 +57,11 @@ Pot sayfasında ajanın seçimi, gerekçesi, kalan seçenekler ve fiyat geçmiş
 
 ### Gerekirse "şimdi alma" desin
 
-Fiyat son 6 ayın en düşüğünün belirgin üstündeyse ajan beklemeyi önerir. Karar yine sende kalır.
+Bugünkü fiyat, ürünün son 6 aydaki en düşük fiyatından en az %8 yüksekse ajan beklemeyi önerir; değilse fiyatın iyi göründüğünü söyler. Ajan yarının fiyatını bilemez, yalnızca geçmişe bakar. Bu yüzden karar sende kalır.
 
 <img src="docs/bekle.png" alt="Fiyat yüksek olduğu için ajanın beklemeyi önerdiği ekran" width="620">
 
-Ödediğin fiyat, ürünün önceki 6 aydaki ortalama fiyatından düşükse aradaki fark görünür. Bu bir kâr değil, ödenmeyen paradır.
+Ödediğin fiyat, ürünün önceki 6 aydaki ortalama fiyatından düşükse aradaki fark görünür. Bu bir kazanç değil, ödenmeyen paradır.
 
 <img src="docs/tasarruf.png" alt="Ödeme sonrası tasarruf göstergesi" width="620">
 
@@ -87,7 +87,7 @@ Düğün ayını seçince aylık tutarlar o aya yetişecek şekilde hesaplanır.
   <tr>
     <td valign="top" width="50%">
       <b>Aile katkısı</b><br>
-      Ailen Paycell transferiyle pota para ekleyebilir (demoda temsilî). Kimin ne kadar koyduğu görünür.<br><br>
+      Ailen Paycell transferiyle pota para ekleyebilir (demoda temsili). Kimin ne kadar koyduğu görünür.<br><br>
       <img src="docs/birlikte.png" alt="Ortak potta kimin ne kadar koyduğu">
     </td>
     <td valign="top" width="50%">
@@ -124,7 +124,7 @@ flowchart LR
     D -->|Hayır| C
     D -->|Evet| E[Kullanıcı onayı]
     E --> F{Kural motoru}
-    F -->|İzin| G[Temsilî Paycell ödemesi]
+    F -->|İzin| G[Temsili Paycell ödemesi]
     F -->|Yeniden sor| E
     F -->|Red| H[Para çekilmez]
     G --> I{Sorun var mı?}
@@ -141,7 +141,7 @@ flowchart LR
 | Fiyatı her ay yeniden kontrol eder | Onaysız ödeme yapamaz |
 | Gerekçesiyle bir seçenek önerir | Katalogda olmayan seçenek uyduramaz |
 
-## Yapay zekâ nerede, kural nerede?
+## Yapay zeka nerede, kural nerede?
 
 Gemini iki iş yapar: kullanıcının cümlesini arama ölçütlerine çevirir ve ölçütleri geçen adaylardan birini fiyat, puan ve özellikleri tartarak seçer. Cevabı kodda denetlenir. **Para kararını model değil, düz kod verir**; modelin ödeme aracı yoktur.
 
@@ -150,7 +150,7 @@ sequenceDiagram
     participant K as Kullanıcı
     participant G as Gemini
     participant M as Kural motoru
-    participant P as Temsilî Paycell
+    participant P as Temsili Paycell
     K->>G: "Haziranda sabah uçuşu, iade edilebilsin"
     G-->>M: Arama ölçütleri
     M->>G: Ölçütleri geçen adaylar
@@ -165,7 +165,7 @@ sequenceDiagram
     end
 ```
 
-Modele yalnızca pottaki istek cümlesi ve temsili katalog gider; bakiye, ad veya ödeme bilgisi gitmez. Yapay zekânın yazdığı gerekçe ekranda böyle etiketlenir; anahtar yoksa veya fiyat sonradan değiştiyse kural tabanlı gerekçe gösterilir.
+Modele yalnızca pottaki istek cümlesi ve temsili katalog gider; bakiye, ad veya ödeme bilgisi gitmez. Yapay zekanın yazdığı gerekçe ekranda böyle etiketlenir; anahtar yoksa veya fiyat sonradan değiştiyse kural tabanlı gerekçe gösterilir.
 
 ## Mimari
 
@@ -188,7 +188,7 @@ npm run dev      # http://localhost:3000
 npm test
 ```
 
-Yapay zekâ için (isteğe bağlı): `env.example` dosyasını `.env.local` adıyla kopyalayın, [Google AI Studio](https://aistudio.google.com/apikey) anahtarınızı yazın ve sunucuyu yeniden başlatın. Ücretsiz katmanda gönderilen veriler Google tarafından ürün geliştirmede kullanılabildiği için gerçek kişisel veri yazmayın. Varsayılan model `gemini-3.5-flash-lite`; meşgul veya kotası dolmuşsa sıradaki hafif model denenir. `GEMINI_MODEL` ile başka model öne alınabilir.
+Yapay zeka için (isteğe bağlı): `env.example` dosyasını `.env.local` adıyla kopyalayın, [Google AI Studio](https://aistudio.google.com/apikey) anahtarınızı yazın ve sunucuyu yeniden başlatın. Ücretsiz katmanda gönderilen veriler Google tarafından ürün geliştirmede kullanılabildiği için gerçek kişisel veri yazmayın. Varsayılan model `gemini-3.5-flash-lite`; meşgul veya kotası dolmuşsa sıradaki hafif model denenir. `GEMINI_MODEL` ile başka model öne alınabilir.
 
 ## Şu anki durum
 
@@ -198,7 +198,7 @@ Yapay zekâ için (isteğe bağlı): `env.example` dosyasını `.env.local` adı
 | Fiyat geçmişi, rehberli gezinti, harcama analizi, öneri ve evlilik listesi | Çalışıyor (fiyatlar temsili) |
 | Ajan elemesi, fiyat takibi, onay, iade, sınırlar | Çalışıyor, testli |
 | Gemini bağlantısı | Çalışıyor; gerçek anahtarla denendi |
-| Ödeme ve katalog | Temsilî sağlayıcı ve ürünler |
+| Ödeme ve katalog | Temsili sağlayıcı ve ürünler |
 | Kullanıcı girişi | Yok; her ziyaretçinin demo durumu kendi çerezinde |
 | İnternette yayın | [Vercel'de yayında](https://pactpocket-l9g9.vercel.app/) (demo durumu tarayıcıda, 30 gün) |
 | KVKK / gizlilik | Hesap ve kişisel veri istenmez; demo durumu yalnızca ziyaretçinin çerezinde tutulur. Sitede [`/gizlilik`](https://pactpocket-l9g9.vercel.app/gizlilik) sayfası ve form altında uyarı var |
@@ -208,5 +208,5 @@ Yapay zekâ için (isteğe bağlı): `env.example` dosyasını `.env.local` adı
 - Hesap, e-posta, telefon veya kimlik bilgisi istenmez; demo verileri temsilidir.
 - Demo durumu ziyaretçinin kendi tarayıcısında, `pp_demo0`–`pp_demo2` çerezlerinde sıkıştırılmış tutulur (30 gün); reklam veya izleme için kullanılmaz. Sunucu durumu kaydetmez, "Baştan başla" ile sıfırlanır.
 - Pot açarken yazılan cümle Google Gemini servisine gider. Ücretsiz katmanda Google bu veriyi ürün geliştirmede kullanabildiği için kullanıcıya kişisel bilgi yazmaması söylenir.
-- Yapay zekâ ödeme kararı vermez; karar kural motorundadır.
+- Yapay zeka ödeme kararı vermez; karar kural motorundadır.
 - API anahtarı depoda yoktur; sunucu ortam değişkeninde tutulur.

@@ -1,7 +1,7 @@
 import Link from "next/link";
 import type { ReactNode } from "react";
 import {
-  EN_COK_POT, SAMPLES, TOUR, doluMu, olcutler, expired, forecast, history, monthName, offerById, reason, sinirDisiEnUcuz, bekle, tasarruf,
+  EN_COK_POT, SAMPLES, TOUR, doluMu, olcutler, expired, forecast, history, monthName, offerById, reason, sinirDisiEnUcuz, zamanlama, tasarruf,
   type Log, type Pot, type State,
 } from "../domain/engine.ts";
 import { evlilikPlani, oneriler, profil } from "../domain/habits.ts";
@@ -296,7 +296,8 @@ function PotDetay({ state, pot, gezi }: { state: State; pot: Pot; gezi: number |
   // Gerekçe, yazıldığı andaki fiyata dayanır; fiyat değiştiyse kural tabanlı gerekçe gösterilir.
   const modelNote = pot.note && pot.note.offerId === pot.pick && pot.note.price === pot.seen ? pot.note.text : undefined;
   const d = durumu(state, pot);
-  const uyari = hazir ? bekle(state, pot) : null;
+  const zaman = hazir ? zamanlama(state, pot) : null;
+  const uyari = zaman?.bekle ? zaman.metin : null;
   const enUcuz = !offer && !paid ? sinirDisiEnUcuz(state, pot) : undefined;
   return (
     <>
@@ -334,9 +335,9 @@ function PotDetay({ state, pot, gezi }: { state: State; pot: Pot; gezi: number |
               <section className="secilen">
                 <span className="etiket">{pot.secim === offer.id ? "Senin seçimin" : "Ajanın seçimi"}</span>
                 <div className="secilen-baslik"><h2>{offer.title}</h2><span className="fiyat">{tl(pot.seen!)}</span></div>
-                <p className="soluk">{offer.seller} · Paycell anlaşmalı satıcı (temsilî)</p>
-                <p className="gerekce"><b>Neden bu?</b> {modelNote ?? reason(state, pot)}{modelNote && <small>Bu açıklamayı yapay zekâ yazdı.</small>}</p>
-                {uyari && <p className="bekle"><b>Şimdi almamanı öneririm.</b> {uyari}</p>}
+                <p className="soluk">{offer.seller} · Paycell anlaşmalı satıcı (temsili)</p>
+                <p className="gerekce"><b>Neden bu?</b> {modelNote ?? reason(state, pot)}{modelNote && <small>Bu açıklamayı yapay zeka yazdı.</small>}</p>
+                {zaman && <p className={zaman.bekle ? "bekle" : "bekle uygun"}><b>{zaman.bekle ? "Şimdi almamanı öneririm." : "Fiyat şu an iyi görünüyor."}</b> {zaman.metin}</p>}
                 {hazir ? (
                   <div className="dugmeler">
                     <form action={onayla} className="onay">
@@ -362,7 +363,7 @@ function PotDetay({ state, pot, gezi }: { state: State; pot: Pot; gezi: number |
           )}
         </div>
         <div className="sag-sutun">
-          {!pot.payment && <Birlikte state={state} pot={pot} />}
+          {!pot.payment && <Birlikte pot={pot} />}
           {offer && !paid && <section><FiyatGrafigi points={history(state, offer.id)} /></section>}
           <Ayarlar state={state} pot={pot} />
         </div>
@@ -471,7 +472,7 @@ export default async function Ana({ searchParams }: { searchParams: Promise<Adre
       </header>
       <main>
         {hasKey() && kotaDoldu() && (
-          <p role="alert" className="uyari"><b>Yapay zekâ limiti doldu.</b> Site sahibine haber verin. Demo kural tabanlı sürüyor.</p>
+          <p role="alert" className="uyari"><b>Yapay zeka limiti doldu.</b> Site sahibine haber verin. Demo kural tabanlı sürüyor.</p>
         )}
         {bos ? <Karsilama state={state} />
           : gunluk ? <Gunluk state={state} gezi={gezi} secili={sp.tur && sp.tur in TUR_ADI ? sp.tur : undefined} />

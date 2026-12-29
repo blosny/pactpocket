@@ -129,7 +129,7 @@ th:not(:first-child), td:not(:first-child) { text-align: right; white-space: now
 .secilen-baslik { width: 100%; display: flex; justify-content: space-between; gap: 16px; align-items: baseline; } .secilen-baslik h2, .fiyat { font-size: 24px; font-weight: 700; letter-spacing: -.01em; } .fiyat { white-space: nowrap; }
 .secilen-baslik + p { margin-top: -8px; }
 .gerekce small { display: block; color: var(--soluk); font-size: 13px; margin-top: 4px; }
-.bekle { background: var(--sari-acik); color: var(--sari); border-radius: 10px; padding: 10px 14px; }
+.bekle { background: var(--sari-acik); color: var(--sari); border-radius: 10px; padding: 10px 14px; } .bekle.uygun { background: var(--yesil-acik); color: var(--yesil); }
 .eksik { color: var(--sari); font-weight: 600; }
 .kalanlar { display: grid; gap: 10px; } .ozet { font-size: 17px; }
 .kalanlar td small { display: block; color: var(--soluk); font-size: 14px; } .kalanlar td:last-child { font-weight: 700; }
