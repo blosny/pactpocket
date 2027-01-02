@@ -416,3 +416,84 @@ test("zamanlama: fiyat son 6 ayın en düşüğünden %8 yüksekse beklemeyi ön
   assert.equal(uygun.bekle, false);
   assert.match(uygun.metin, /yarının fiyatını bilemez/);
 });
+
+test("gerekçe: garanti ancak gerçekten uzunsa artı sayılır, kısaysa söylenir", async () => {
+  const { garantiAy } = await import("../src/domain/engine.ts");
+  const s = blankState();
+  const p = createPot(s, "Telefon, 15.000 TL");
+  p.pick = "t3"; // 1 yıl garanti; en ucuz olan t1'de 2 yıl
+  p.seen = currentPrice(s, "t3");
+  assert.doesNotMatch(reason(s, p), /fazladan/);
+  assert.match(reason(s, p), /Garantisi daha kısa: 1 yıl \(ucuz olanın 2 yıl\)/);
+  assert.equal(garantiAy(offerById("e7")), 6);
+  assert.equal(garantiAy(offerById("b2")), 60);
+});
+
+test("ajan küçük fark için seçim değiştirmez; değiştirirse nedenini yazar", () => {
+  const s = blankState();
+  const p = createPot(s, "Telefon, 25.000 TL");
+  let degisim = 0;
+  for (let i = 0; i < 6; i++) {
+    const once = p.pick;
+    advance(s);
+    if (p.pick === once) { assert.equal(p.degisim, undefined); continue; }
+    degisim++;
+    assert.match(p.degisim!.metin, /Önceki seçimim/);
+    assert.ok(s.logs.some((l) => l.text.startsWith("Seçimimi değiştirdim")));
+  }
+  assert.ok(degisim <= 2, `${degisim} kez değişti`);
+});
+
+test("kullanıcı seçimi ajana geri bırakınca ajan baştan seçer", async () => {
+  const { urunSec } = await import("../src/domain/engine.ts");
+  const s = blankState();
+  const p = createPot(s, "Telefon, 25.000 TL");
+  const ajanin = p.pick;
+  urunSec(s, p.id, "t4");
+  assert.equal(p.pick, "t4");
+  urunSec(s, p.id);
+  assert.equal(p.pick, ajanin);
+  assert.equal(p.degisim, undefined);
+});
+
+test("düzenli aktarım onaysız başlamaz; evet denince önerilen tutar uygulanır", async () => {
+  const { aylikKarar } = await import("../src/domain/engine.ts");
+  const s = blankState();
+  const p = createPot(s, "Telefon, 15.000 TL");
+  assert.equal(p.monthly, 0);
+  assert.ok(p.aylikOneri! > 0);
+  advance(s);
+  assert.equal(s.aktarim, 0);
+  const oneri = p.aylikOneri!;
+  aylikKarar(s, p.id, oneri);
+  assert.equal(p.aylikOneri, undefined);
+  advance(s);
+  assert.equal(s.aktarim, oneri);
+  assert.throws(() => aylikKarar(s, p.id, -1));
+});
+
+test("para uçuşa yetişmeyecekse uyarır; önerilen tutarla gerçekten yetişir", async () => {
+  const { aylikKarar, gecikme } = await import("../src/domain/engine.ts");
+  const kur = () => { const s = blankState(); return { s, p: createPot(s, "Haziranda Antalya uçak bileti, 3.000 TL", { destination: "Antalya", dateFrom: "2027-06-01", dateTo: "2027-06-30" }) }; };
+  const a = kur();
+  aylikKarar(a.s, a.p.id, 0);
+  const g = gecikme(a.s, a.p)!;
+  assert.match(g.metin, /Uçuş Haziran 2027/);
+  aylikKarar(a.s, a.p.id, g.aylik!);
+  assert.equal(gecikme(a.s, a.p), null);
+  const b = kur();
+  aylikKarar(b.s, b.p.id, b.p.aylikOneri!);
+  for (let i = 0; i < 5; i++) advance(b.s);
+  assert.ok(b.p.balance >= b.p.seen!, "Haziran'da para bilete yeter");
+});
+
+test("yazıyla tutar okunur; para olmayan sayı sözleri tutar sanılmaz", async () => {
+  const { butceOku } = await import("../src/domain/engine.ts");
+  const beklenen: [string, number][] = [
+    ["bisiklet alacam sekizbin lira", 800_000], ["telefon on beş bini geçmesin", 1_500_000], ["tost makinesi iki bin beş yüz TL", 250_000],
+    ["bin beş yüz liraya kulaklık", 150_000], ["telefon yüz elli bin", 15_000_000], ["tost makinesi iki buçuk bin lira", 250_000],
+    ["8 bin beş yüz liraya bisiklet", 850_000], ["telefon 20 bini geçmesin", 2_000_000], ["telefon 3,5 bin TL", 350_000], ["beş yüz lira", 50_000],
+  ];
+  for (const [c, k] of beklenen) assert.equal(butceOku(c).tutar, k, c);
+  for (const c of ["bir kulaklık istiyorum", "iki kişi tatil", "on dilim tost makinesi", "altın sarısı telefon", "yüz havlusu"]) assert.deepEqual(butceOku(c), {}, c);
+});

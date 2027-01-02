@@ -1,7 +1,7 @@
 import Link from "next/link";
 import type { ReactNode } from "react";
 import {
-  EN_COK_POT, SAMPLES, TOUR, doluMu, olcutler, expired, forecast, history, monthName, offerById, reason, sinirDisiEnUcuz, zamanlama, tasarruf,
+  EN_COK_POT, SAMPLES, TOUR, doluMu, gecikme, olcutler, expired, forecast, history, monthName, offerById, reason, sinirDisiEnUcuz, zamanlama, tasarruf,
   type Log, type Pot, type State,
 } from "../domain/engine.ts";
 import { evlilikPlani, oneriler, profil } from "../domain/habits.ts";
@@ -15,7 +15,7 @@ import { Bildirim } from "./bildirim.tsx";
 import { FiyatGrafigi } from "./chart.tsx";
 import { ADIMLAR } from "./gezinti.ts";
 import { Gonder, IkiAdim } from "./parts.tsx";
-import { Ayarlar, Birlikte, Elenenler, Kalanlar, PotFormu } from "./pot-parcalari.tsx";
+import { Ayarlar, AylikSoru, Birlikte, Gecikme, Elenenler, Kalanlar, PotFormu } from "./pot-parcalari.tsx";
 
 export const dynamic = "force-dynamic";
 
@@ -37,10 +37,11 @@ const adres = (gezi: number | null, a: Adres = {}) => {
   return q.size ? `/?${q}` : "/";
 };
 
-function durumu(state: State, pot: Pot): { metin: string; ton: "vurgu" | "yesil" | "" } {
+function durumu(state: State, pot: Pot): { metin: string; ton: "vurgu" | "yesil" | "sari" | "" } {
   if (pot.payment) return pot.payment.status === "TESLIM" ? { metin: "Tamamlandı", ton: "yesil" } : { metin: "Teslim bekliyor", ton: "vurgu" };
   if (expired(state, pot)) return { metin: "Yetkisi bitti", ton: "" };
   if (hazirMi(pot)) return { metin: "Onayını bekliyor", ton: "vurgu" };
+  if (pot.aylikOneri === undefined && gecikme(state, pot)) return { metin: "Yetişmeyebilir", ton: "sari" };
   return { metin: pot.pick ? "Ajan izliyor" : "Uygun ürün yok", ton: "" };
 }
 
@@ -272,6 +273,7 @@ function Potlarim({ state, gezi }: { state: State; gezi: number | null }) {
       <div className="sol">
         <h1>Potlarım</h1>
         <div className="potlar">{state.pots.map((pot) => <PotKarti key={pot.id} state={state} pot={pot} gezi={gezi} />)}</div>
+        {state.pots.filter((p) => p.aylikOneri !== undefined && !p.payment).map((pot) => <AylikSoru key={pot.id} state={state} pot={pot} />)}
         {t.toplam > 0 && (
           <p className="tasarruf"><b>{tl(t.toplam)} tasarruf</b>Ödediğin fiyat, ödemeden önceki 6 ayın ortalama fiyatından %{t.yuzde} düşük.</p>
         )}
@@ -312,6 +314,7 @@ function PotDetay({ state, pot, gezi }: { state: State; pot: Pot; gezi: number |
       </header>
       <div className="iki-sutun">
         <div className="sol">
+          {pot.aylikOneri !== undefined && !pot.payment && <AylikSoru state={state} pot={pot} />}
           {paid && pot.payment ? (
             <section className="secilen">
               <span className="etiket">{pot.payment.status === "TESLIM" ? "Teslim alındı" : "Ödendi"}</span>
@@ -337,6 +340,7 @@ function PotDetay({ state, pot, gezi }: { state: State; pot: Pot; gezi: number |
                 <div className="secilen-baslik"><h2>{offer.title}</h2><span className="fiyat">{tl(pot.seen!)}</span></div>
                 <p className="soluk">{offer.seller} · Paycell anlaşmalı satıcı (temsili)</p>
                 <p className="gerekce"><b>Neden bu?</b> {modelNote ?? reason(state, pot)}{modelNote && <small>Bu açıklamayı yapay zeka yazdı.</small>}</p>
+                {pot.degisim?.ay === state.month && <p className="degisim"><b>Seçimimi değiştirdim.</b> {pot.degisim.metin}</p>}
                 {zaman && <p className={zaman.bekle ? "bekle" : "bekle uygun"}><b>{zaman.bekle ? "Şimdi almamanı öneririm." : "Fiyat şu an iyi görünüyor."}</b> {zaman.metin}</p>}
                 {hazir ? (
                   <div className="dugmeler">
@@ -349,6 +353,7 @@ function PotDetay({ state, pot, gezi }: { state: State; pot: Pot; gezi: number |
                     <form action={fiyatArtir}>{hidden}<Gonder className="metin">Demo: satıcı fiyatı artırsın</Gonder></form>
                   </div>
                 ) : <p className="eksik">{tl(pot.seen! - pot.balance)} daha birikince onayına sunacak.</p>}
+                {pot.aylikOneri === undefined && <Gecikme state={state} pot={pot} />}
               </section>
               <Kalanlar state={state} pot={pot} />
             </>

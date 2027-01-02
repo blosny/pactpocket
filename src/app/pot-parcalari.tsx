@@ -1,7 +1,7 @@
 import Link from "next/link";
-import { AILE, EN_COK_POT, candidates, currentPrice, doluMu, elenenler, monthName, tiersOf, type Pot, type State } from "../domain/engine.ts";
+import { AILE, EN_COK_POT, candidates, currentPrice, dolus, doluMu, elenenler, gecikme, monthName, tiersOf, type Pot, type State } from "../domain/engine.ts";
 import { tl } from "../domain/money.ts";
-import { aileKatki, gorevDegistir, oranDegistir, potAc, potKapat, urunSec } from "./actions.ts";
+import { aileKatki, aylikKarar, gorevDegistir, oranDegistir, potAc, potKapat, urunSec } from "./actions.ts";
 import { Gonder, IkiAdim } from "./parts.tsx";
 
 const puan = (n: number) => n.toFixed(1).replace(".", ",");
@@ -48,6 +48,42 @@ export function PotFormu({ state, baslik }: { state: State; baslik: string }) {
         </div>
       )}
       <p className="not">Kişisel bilgi yazma. <Link href="/gizlilik">Gizlilik notu</Link></p>
+    </div>
+  );
+}
+
+/** Düzenli aktarım sorusu: cevap gelmeden hesaptan düzenli para çıkmaz. */
+export function AylikSoru({ state, pot }: { state: State; pot: Pot }) {
+  const oneri = pot.aylikOneri!;
+  return (
+    <section className="soru aylik" aria-label={`${pot.name}: düzenli aktarım`}>
+      <b>{pot.name} için her ay {tl(oneri)} da aktarayım mı?</b>
+      <p>Evet dersen pot {dolus(state, pot, oneri)}. Hayır dersen yalnızca harcadıkça birikir; pot {dolus(state, pot, 0)}.</p>
+      <div className="dugmeler">
+        {([["evet", "Evet, aktar"], ["hayir", "Hayır, harcadıkça"]] as const).map(([karar, ad]) => (
+          <form key={karar} action={aylikKarar}>
+            <input type="hidden" name="potId" value={pot.id} /><input type="hidden" name="karar" value={karar} />
+            <Gonder className={karar === "evet" ? "birincil" : undefined} bekleme="Kaydediliyor…">{ad}</Gonder>
+          </form>
+        ))}
+      </div>
+    </section>
+  );
+}
+
+/** Para uçuşa veya yetki bitişine yetişmeyecekse uyarır, yetişecek tutarı tek tıkla önerir. */
+export function Gecikme({ state, pot }: { state: State; pot: Pot }) {
+  const g = gecikme(state, pot);
+  if (!g) return null;
+  return (
+    <div className="bekle gecikme">
+      <p><b>Yetişmeyebilir.</b> {g.metin}</p>
+      {g.aylik !== undefined && (
+        <form action={aylikKarar}>
+          <input type="hidden" name="potId" value={pot.id} /><input type="hidden" name="karar" value="evet" />
+          <Gonder bekleme="Kaydediliyor…">Aylık aktarımı {tl(g.aylik)} yap</Gonder>
+        </form>
+      )}
     </div>
   );
 }

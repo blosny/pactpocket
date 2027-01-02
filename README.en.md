@@ -21,6 +21,7 @@ PactPocket is a web demo of a feature designed to live inside Paycell, Turkcell'
 | **Open a pot with a sentence** | Writing "Phone, no more than 20 thousand" (in Turkish) is enough. The system never makes up a budget; if you leave it out, it asks. |
 | **Save as you spend** | A share of every purchase, at a rate you set, goes into your pots. |
 | **An agent that explains itself** | It shows what it picked and why, and what it ruled out and why. You can change the pick. |
+| **Late warning** | If the money won't be ready for the flight or before the agent's permission ends, it says so and works out the monthly amount needed. |
 | **"I suggest not buying now"** | When the price is high, the agent doesn't push a sale. It suggests waiting. |
 | **No payment without approval** | If the price changes, no money is taken and you are asked again with the new price. |
 | **Wedding preparation list** | A jewellery purchase leads to a question, not an assumption. Monthly amounts are worked out for your wedding month. |
@@ -31,7 +32,7 @@ PactPocket is a web demo of a feature designed to live inside Paycell, Turkcell'
 
 ### Write what you want and the pot opens
 
-Everyday ways of writing an amount are understood, such as "3000", "20 bini geçmesin" (no more than 20 thousand) or "2.500,50 TL". If you don't give a budget, you see the price range in the catalogue and are asked for one. If a product isn't in the catalogue, no pot is opened and you get a list of things you can try.
+Everyday ways of writing an amount are understood, such as "3000", "20 bini geçmesin" (no more than 20 thousand), "sekiz bin lira" (eight thousand lira) or "2.500,50 TL". If you don't give a budget, you see the price range in the catalogue and are asked for one. If a product isn't in the catalogue, no pot is opened and you get a list of things you can try.
 
 ![Pot form showing the price range and asking for a budget when none was given](docs/butce.png)
 
@@ -45,6 +46,16 @@ Everyday ways of writing an amount are understood, such as "3000", "20 bini geç
 
 Spending can also lead to pot suggestions (food delivery → air fryer, for example). The line behind a suggestion is highlighted, and the analysis can be turned off. Health spending is never used for suggestions.
 
+### No transfers without asking, and a warning if you'll be late
+
+Opening a pot doesn't start a regular transfer. The app suggests an amount, shows when the pot would fill up either way, and leaves the decision to you.
+
+<img src="docs/aylik.png" alt="Question asking whether to transfer a monthly amount to the phone pot" width="620">
+
+If the money won't be there in time, the agent warns you and works out the amount that would get you there. For flights it looks at the month of the flight; for other products, at the end of the agent's permission.
+
+<img src="docs/yetisme.png" alt="Warning that the money may not be ready in time, with a suggested monthly amount" width="620">
+
 ### The agent searches and tells you why
 
 The pot page brings together the agent's pick, its reasoning, the remaining options and the price history. The "Aradığı" (looking for) line shows which criteria were understood from your sentence.
@@ -54,6 +65,8 @@ The pot page brings together the agent's pick, its reasoning, the remaining opti
 **The final choice is yours.** Every option that was ruled out comes with a reason. If you choose one of the remaining options with "Bunu seç" (pick this), the agent tracks that one instead.
 
 <img src="docs/secenekler.png" alt="A flight chosen by the user, the remaining options and why the others were ruled out" width="620">
+
+The agent doesn't change its pick over small differences. When it does, the pot page shows the previous pick and the reason.
 
 ### It can tell you not to buy yet
 
@@ -143,7 +156,7 @@ flowchart LR
 
 ## Where is AI used, and where are rules used?
 
-Gemini does two things: it turns the user's sentence into search criteria, and it picks one of the options that meet those criteria by weighing price, rating and features. Its answer is checked in code. **Decisions about money are made by plain code, not by the model**; the model has no payment tool.
+Gemini does two things: it turns the user's sentence into search criteria, and it picks one of the options that meet those criteria by weighing price, rating and features. Its answer is checked in code; if it contradicts the catalogue, for example about a warranty, its text is not shown. **Decisions about money are made by plain code, not by the model**; the model has no payment tool.
 
 ```mermaid
 sequenceDiagram

@@ -35,3 +35,13 @@ test("model meşgulse sıradaki denenir; anahtar hatasında denenmez", async () 
   await assert.rejects(parseWish(pot, "x", sirayla(403)), /403/);
   assert.equal(denenen.length, 1);
 });
+
+test("modelin katalogla çelişen gerekçesi gösterilmez", async () => {
+  const { gerekceTutarli } = await import("../src/server/gemini.ts");
+  // t1: 2 yıl garanti ve en ucuz; t3: 1 yıl garanti
+  assert.equal(gerekceTutarli("Daha pahalı ama 1 yıl garanti sunuyor.", "t3", ["t1", "t3"]), false);
+  assert.equal(gerekceTutarli("Daha pahalı ve garantisi daha kısa, ama puanı yüksek.", "t3", ["t1", "t3"]), true);
+  assert.equal(gerekceTutarli("En ucuzu bu; daha uzun garantiden vazgeçiyorsun.", "t1", ["t1", "t3"]), false);
+  assert.equal(gerekceTutarli("Daha yüksek puanlı alternatiflerden vazgeçiyorsun.", "t1", ["t1"]), false);
+  assert.equal(gerekceTutarli("Bütçene uyuyor, 2 yıl garantisi var.", "t1", ["t1"]), true);
+});

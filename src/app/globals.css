@@ -80,7 +80,7 @@ button.metin:hover:not(:disabled), a.metin:hover { color: var(--ink); text-decor
 .halka { width: 64px; height: 64px; } .halka .iz { fill: none; stroke: var(--ana-acik); stroke-width: 6; } .halka .dolu { fill: none; stroke: var(--ana); stroke-width: 6; transition: stroke-dasharray .7s ease; }
 .halka text { font-size: 13px; font-weight: 700; fill: var(--ink); }
 .durum { display: inline-flex; align-items: center; gap: 6px; font-size: 13px; font-weight: 600; color: var(--soluk); }
-.durum.vurgu { background: var(--ana); color: #fff; padding: 2px 10px; border-radius: 99px; } .durum.yesil { color: var(--yesil); }
+.durum.vurgu { background: var(--ana); color: #fff; padding: 2px 10px; border-radius: 99px; } .durum.yesil { color: var(--yesil); } .durum.sari { background: var(--sari-acik); color: var(--sari); padding: 2px 10px; border-radius: 99px; }
 .nabiz { width: 8px; height: 8px; border-radius: 50%; background: var(--teal); animation: nabiz 1.6s ease-in-out infinite; }
 @keyframes nabiz { 50% { opacity: .3; } }
 .kisiler { display: inline-flex; align-items: center; } .kisiler em { font-style: normal; font-size: 13px; color: var(--teal); font-weight: 600; margin-left: 12px; }
@@ -131,6 +131,7 @@ th:not(:first-child), td:not(:first-child) { text-align: right; white-space: now
 .gerekce small { display: block; color: var(--soluk); font-size: 13px; margin-top: 4px; }
 .bekle { background: var(--sari-acik); color: var(--sari); border-radius: 10px; padding: 10px 14px; } .bekle.uygun { background: var(--yesil-acik); color: var(--yesil); }
 .eksik { color: var(--sari); font-weight: 600; }
+.gecikme { display: grid; gap: 10px; justify-items: start; } .degisim { border-left: 3px solid var(--ana); padding-left: 12px; font-size: 15px; } .aylik { margin: 16px 0; }
 .kalanlar { display: grid; gap: 10px; } .ozet { font-size: 17px; }
 .kalanlar td small { display: block; color: var(--soluk); font-size: 14px; } .kalanlar td:last-child { font-weight: 700; }
 summary { cursor: pointer; padding: 8px 0; color: var(--soluk); } summary:hover { color: var(--ink); } summary b { color: var(--ink); margin-right: 4px; }
@@ -140,7 +141,7 @@ summary { cursor: pointer; padding: 8px 0; color: var(--soluk); } summary:hover 
 .birlikte form { justify-self: end; }
 .ayarlar { justify-items: start; } .ayarlar details { width: 100%; border-bottom: 1px solid var(--cizgi); } .ayarlar details[open] { padding-bottom: 14px; }
 .oranlar label { grid-template-columns: 1fr 90px; align-items: center; } .oranlar label:first-of-type { grid-template-columns: 1fr; }
-.grafik figcaption { display: flex; justify-content: space-between; gap: 8px; font-size: 14px; color: var(--soluk); } .grafik .indi { color: var(--yesil); }
+.grafik figcaption { display: flex; justify-content: space-between; gap: 8px; font-size: 14px; color: var(--soluk); } .grafik .indi { color: var(--yesil); } .grafik .cikti { color: var(--sari); }
 .grafik svg { width: 100%; height: auto; display: block; margin-top: 6px; } .grafik .cizgi { fill: none; stroke: var(--ana); stroke-width: 1.8; } .grafik .alan { fill: var(--ana-acik); }
 .grafik circle { fill: var(--ana); } .grafik text { font-size: 9px; fill: var(--soluk); }
 .grafik dl { display: flex; justify-content: space-between; margin-top: 4px; } .grafik dt { font-size: 13px; color: var(--soluk); } .grafik dd { font-weight: 600; }

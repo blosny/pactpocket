@@ -3,7 +3,7 @@
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import {
-  addSample, advance, aileKatki as aileKatkisi, blankState, butceOku, categoryOf, createPot, currentPrice, log, pay, potById, raisePrice, removePot, scan, settle,
+  addSample, advance, aileKatki as aileKatkisi, aylikKarar as aylikKarari, blankState, butceOku, categoryOf, createPot, currentPrice, gecikme, log, pay, potById, raisePrice, removePot, scan, settle,
   taslakCikar, tourStep, TOUR, urunSec as urunSecimi, type Criteria, type State,
 } from "../domain/engine.ts";
 import { monthName } from "../domain/engine.ts";
@@ -118,6 +118,8 @@ export async function gorevDegistir(form: FormData) {
     if (pot.custom) pot.target = limit; // kullanıcının açtığı potta hedef, yazdığı bütçedir
     pot.until = until;
     pot.note = undefined;
+    pot.pick = undefined; // görev değişti, ajan baştan seçer
+    pot.degisim = undefined;
     log(s, pot.name, "Kullanıcı", `${pot.name} ajanının yetkisi güncellendi`, undefined, [`Görev: “${pot.wish}”`, `En çok ${tl(limit)}; ${monthName(until)} ayına kadar.`]);
     scan(s, pot);
     s.flash = { tone: "tamam", text: `${pot.name} ajanı yeni görevle yeniden taradı.` };
@@ -178,7 +180,9 @@ export async function oneriAc(form: FormData) {
   await apply((s) => {
     const o = oneriler(s).find((x) => x.id === text(form, "id"));
     if (!o?.pot) throw new Error("Bu öneri artık geçerli değil.");
-    createPot(s, o.pot.wish, o.pot.criteria, undefined, evlilikPlani(s).find((x) => x.id === o.id)?.hedefAy);
+    // Hazırlık listesinde aylık tutar düğmenin yanında yazar; orada "Pot aç" onu da onaylar.
+    const plan = evlilikPlani(s).find((x) => x.id === o.id);
+    createPot(s, o.pot.wish, o.pot.criteria, undefined, plan?.hedefAy, Boolean(plan));
   });
 }
 
@@ -239,9 +243,20 @@ export async function oranDegistir(form: FormData) {
     ];
     pot.mode = text(form, "mode") === "kusurat" ? "kusurat" : "oran";
     pot.monthly = monthly;
+    pot.aylikOneri = undefined;
     pot.tiers = tiers;
     log(s, pot.name, "Kullanıcı", `${pot.name} birikim yöntemi güncellendi`, undefined, [pot.mode === "kusurat" ? "Küsurat yukarı yuvarlanır, fark potuna gider." : `0–100 TL %${tiers[0].percent}, 100–500 TL %${tiers[1].percent}, üstü %${tiers[2].percent}.`, `Her ay düzenli aktarım: ${tl(monthly)}.`]);
     s.flash = { tone: "tamam", text: "Birikim yöntemi güncellendi." };
+  });
+}
+
+/** Önerilen düzenli aktarıma evet veya hayır. Tutar formdan değil, sunucudaki öneriden alınır. */
+export async function aylikKarar(form: FormData) {
+  await apply((s) => {
+    const pot = potById(s, text(form, "potId"));
+    const oneri = pot.aylikOneri ?? gecikme(s, pot)?.aylik;
+    if (oneri === undefined) throw new Error("Bu öneri artık geçerli değil.");
+    aylikKarari(s, pot.id, text(form, "karar") === "evet" ? oneri : 0);
   });
 }
 

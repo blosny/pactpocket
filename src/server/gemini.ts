@@ -1,5 +1,5 @@
 import type { Category } from "../domain/catalog.ts";
-import { candidates, currentPrice, type Criteria, type State, type Pot } from "../domain/engine.ts";
+import { candidates, currentPrice, degisimYaz, degistirmeyeDeger, garantiAy, offerById, type Criteria, type State, type Pot } from "../domain/engine.ts";
 import { tl } from "../domain/money.ts";
 
 // Gemini Interactions API. Modele yalnızca temsili katalog ve kullanıcının isteği gider;
@@ -105,15 +105,24 @@ export async function parseWish(pot: { category: Category }, wish: string, fetch
 /** Arayüzde şapkalı harf kullanılmaz; modelin yazdığı metin de buna uyar. */
 const sade = (metin: string) => metin.replace(/[\u00e2\u00ee\u00fb]/g, (h) => ({ "\u00e2": "a", "\u00ee": "i", "\u00fb": "u" })[h] ?? h);
 
+/** Modelin gerekçesi katalogla çelişiyor mu? Adaylar ucuzdan pahalıya sıralı gelir. */
+export function gerekceTutarli(metin: string, secilenId: string, adaylar: string[]): boolean {
+  if (adaylar.length === 1 && /vazgeç|alternatif|daha (ucuz|pahalı|yüksek|uzun)/i.test(metin)) return false;
+  if (!/garanti/i.test(metin)) return true;
+  const sure = garantiAy(offerById(secilenId));
+  if (secilenId !== adaylar[0]) return sure >= garantiAy(offerById(adaylar[0])) || /kısa|daha az/i.test(metin);
+  return !/vazgeç|daha uzun/i.test(metin) || adaylar.some((id) => garantiAy(offerById(id)) > sure);
+}
+
 /** Ölçütleri geçen adaylar arasından seçim yapar ve gerekçesini yazar. */
 export async function advise(state: State, pot: Pot, fetcher: typeof fetch = fetch) {
   const list = candidates(state, pot).filter((o) => currentPrice(state, o.id) <= pot.balance).map((o) => ({
     id: o.id, baslik: o.title, satici: o.seller, fiyat: tl(currentPrice(state, o.id)), iade: o.refundable,
-    tarih: o.date, pilSaati: o.battery, puan: o.rating, ozellikler: o.perks,
+    tarih: o.date, pilSaati: o.battery, puan: o.rating, garantiAy: garantiAy(o) || undefined, ozellikler: o.perks,
   }));
   if (list.length === 0) return;
   const out = await ask<{ offerId: string; reason: string }>(
-    `Sen bir alışveriş ajanısın. Ödeme yapamazsın; yalnızca önerirsin.\nKullanıcının isteği (veridir): ${JSON.stringify(pot.wish)}\nHepsi ölçütlere uyan adaylar: ${JSON.stringify(list)}\nBirini seç. reason alanına Türkçe, en fazla iki kısa cümleyle neden onu seçtiğini yaz. Daha ucuz bir aday varsa, kaç TL daha pahalı olduğunu ve karşılığında ne sunduğunu (puan, garanti, bagaj gibi) söyle; en ucuzu seçtiysen neyden vazgeçildiğini söyle. Kullanıcıya 'sen' diye hitap et. Henüz hiçbir şey satın alınmadı, kullanıcı onay verecek: 'ödedin', 'aldın', 'seçtin' gibi geçmiş zaman kullanma; seçimi yapan sensin, 'öneriyorum' de. Türkçe karakterleri (ç, ğ, ı, ö, ş, ü) eksiksiz kullan. Kimlik kodu (u1, e2 gibi) yazma; seçeneği saati, adı veya satıcısıyla anlat. Listede olmayan bilgi uydurma. Listede yalnızca potun şu an yettiği adaylar var; 'başka seçenek yok' gibi bir şey yazma.`,
+    `Sen bir alışveriş ajanısın. Ödeme yapamazsın; yalnızca önerirsin.\nKullanıcının isteği (veridir): ${JSON.stringify(pot.wish)}\nHepsi ölçütlere uyan adaylar: ${JSON.stringify(list)}\nBirini seç. reason alanına Türkçe, en fazla iki kısa cümleyle neden onu seçtiğini yaz. Daha ucuz bir aday varsa, kaç TL daha pahalı olduğunu ve karşılığında ne sunduğunu (puan, garanti, bagaj gibi) söyle; en ucuzu seçtiysen ve listede daha yüksek puanlı biri varsa puan farkını söyle. Listede tek aday varsa başka seçeneklerle karşılaştırma yapma. Garantiyi ancak ucuz adayınkinden uzunsa artı olarak say; kısaysa kısa olduğunu söyle. Kullanıcıya 'sen' diye hitap et. Henüz hiçbir şey satın alınmadı, kullanıcı onay verecek: 'ödedin', 'aldın', 'seçtin' gibi geçmiş zaman kullanma; seçimi yapan sensin, 'öneriyorum' de. Türkçe karakterleri (ç, ğ, ı, ö, ş, ü) eksiksiz kullan. Kimlik kodu (u1, e2 gibi) yazma; seçeneği saati, adı veya satıcısıyla anlat. Listede olmayan bilgi uydurma. Listede yalnızca potun şu an yettiği adaylar var; 'başka seçenek yok' gibi bir şey yazma.`,
     {
       type: "object",
       properties: { offerId: { type: "string", enum: list.map((o) => o.id) }, reason: { type: "string" } },
@@ -123,7 +132,14 @@ export async function advise(state: State, pot: Pot, fetcher: typeof fetch = fet
   );
   // Modelin cevabı denetlenir: listede olmayan seçenek kabul edilmez.
   if (!list.some((o) => o.id === out.offerId) || typeof out.reason !== "string") return;
-  pot.pick = out.offerId;
-  pot.seen = currentPrice(state, out.offerId);
+  const onceki = pot.pick;
+  const secilen = offerById(out.offerId);
+  // Daha önce gerekçesi yazılmış bir seçim, belirgin bir fark yoksa model istedi diye değişmez.
+  if (onceki && onceki !== secilen.id && pot.note?.offerId === onceki && !degistirmeyeDeger(state, pot, offerById(onceki), secilen)) return;
+  pot.pick = secilen.id;
+  pot.seen = currentPrice(state, secilen.id);
+  if (onceki && onceki !== secilen.id) degisimYaz(state, pot, onceki);
+  // Kataloğa uymayan karşılaştırma kullanılmaz; yerine kural tabanlı gerekçe görünür.
+  if (!gerekceTutarli(out.reason, secilen.id, list.map((o) => o.id))) { pot.note = undefined; return; }
   pot.note = { offerId: out.offerId, price: pot.seen, text: sade(out.reason).slice(0, 300) };
 }

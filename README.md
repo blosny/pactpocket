@@ -21,6 +21,7 @@ PactPocket, Paycell içinde çalışacak şekilde tasarlanan bir özelliğin web
 | **Cümleyle pot açma** | "Telefon, 20 bini geçmesin" yazman yeter. Bütçeyi sistem uydurmaz, yazmadıysan sorar. |
 | **Harcadıkça birikim** | Her harcamadan, senin belirlediğin oran kadar para potlarına ayrılır. |
 | **Gerekçesini söyleyen ajan** | Neyi neden seçtiğini, neyi neden elediğini gösterir. Seçimi istersen sen değiştirirsin. |
+| **Yetişmeyecekse uyarı** | Para uçuşa veya yetki bitişine yetişmiyorsa söyler, yetişecek aylık tutarı hesaplar. |
 | **"Şimdi almamanı öneririm"** | Fiyat yüksekse ajan satmaya çalışmaz, beklemeyi önerir. |
 | **Onaysız ödeme yok** | Fiyat değişirse para çekilmez, yeni fiyat yeniden sorulur. |
 | **Evlilik hazırlığı listesi** | Kuyumcu harcamasında varsaymaz, sorar. Düğün ayına göre aylık tutarı hesaplar. |
@@ -31,7 +32,7 @@ PactPocket, Paycell içinde çalışacak şekilde tasarlanan bir özelliğin web
 
 ### Ne istediğini yaz, potun açılsın
 
-"3000", "20 bini geçmesin" veya "2.500,50 TL" gibi günlük yazımlar anlaşılır. Bütçe yazmazsan katalogdaki fiyat aralığı gösterilip sorulur. Katalogda olmayan bir ürün için pot açılmaz, neleri deneyebileceğin listelenir.
+"3000", "20 bini geçmesin", "sekiz bin lira" veya "2.500,50 TL" gibi günlük yazımlar anlaşılır. Bütçe yazmazsan katalogdaki fiyat aralığı gösterilip sorulur. Katalogda olmayan bir ürün için pot açılmaz, neleri deneyebileceğin listelenir.
 
 ![Bütçe yazılmadığında fiyat aralığını gösterip soran pot formu](docs/butce.png)
 
@@ -45,6 +46,16 @@ PactPocket, Paycell içinde çalışacak şekilde tasarlanan bir özelliğin web
 
 Harcamalardan pot önerisi de çıkar (yemek siparişi → hava fritözü gibi). Öneriye yol açan satır işaretlenir ve analiz istenirse kapatılır. Sağlık harcamalarından öneri çıkarılmaz.
 
+### Sormadan para çekmesin, geç kalacaksa söylesin
+
+Pot açılınca düzenli aktarım kendiliğinden başlamaz. Tutar önerilir, iki seçeneğin de potu ne zaman dolduracağı yazar, kararı sen verirsin.
+
+<img src="docs/aylik.png" alt="Telefon potu için her ay aktarım yapılsın mı sorusu" width="620">
+
+Bu hızla para yetişmeyecekse ajan uyarır ve yetişecek tutarı hesaplar. Uçuşlarda uçuş ayına, diğer ürünlerde ajanın yetki bitişine bakar.
+
+<img src="docs/yetisme.png" alt="Yetişmeyebilir uyarısı ve önerilen aylık tutar" width="620">
+
 ### Ajan arasın, nedenini söylesin
 
 Pot sayfasında ajanın seçimi, gerekçesi, kalan seçenekler ve fiyat geçmişi bir arada durur. "Aradığı" satırı, cümlenden hangi ölçütlerin anlaşıldığını gösterir.
@@ -52,6 +63,8 @@ Pot sayfasında ajanın seçimi, gerekçesi, kalan seçenekler ve fiyat geçmiş
 ![Pot sayfası: ajanın seçimi, kalan seçenekler, birlikte biriktirme ve fiyat geçmişi](docs/pot.png)
 
 **Son seçim senin.** Elenen her seçeneğin nedeni yazar. Kalanlardan birini "Bunu seç" ile alırsan ajan artık onu izler.
+
+Ajan küçük farklar için seçimini değiştirmez. Değiştirirse önceki seçimini ve nedenini pot sayfasında yazar.
 
 <img src="docs/secenekler.png" alt="Kullanıcının kendi seçtiği uçuş, kalan seçenekler ve elenenlerin nedenleri" width="620">
 
@@ -143,7 +156,7 @@ flowchart LR
 
 ## Yapay zeka nerede, kural nerede?
 
-Gemini iki iş yapar: kullanıcının cümlesini arama ölçütlerine çevirir ve ölçütleri geçen adaylardan birini fiyat, puan ve özellikleri tartarak seçer. Cevabı kodda denetlenir. **Para kararını model değil, düz kod verir**; modelin ödeme aracı yoktur.
+Gemini iki iş yapar: kullanıcının cümlesini arama ölçütlerine çevirir ve ölçütleri geçen adaylardan birini fiyat, puan ve özellikleri tartarak seçer. Cevabı kodda denetlenir; garanti gibi bir bilgiyi katalogla çelişecek biçimde yazarsa metni gösterilmez. **Para kararını model değil, düz kod verir**; modelin ödeme aracı yoktur.
 
 ```mermaid
 sequenceDiagram
